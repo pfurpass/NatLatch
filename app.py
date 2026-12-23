@@ -255,6 +255,12 @@ def index():
                     if str(other.get("ext")) == str(rows[i]["ext"]) and other.get("proto","").lower() in protocols[rows[i]["proto"]]:
                         raise ValueError("Port durch externe DNAT-Regel belegt")
             save(old, rows)
+            if action != "delete" and rows[i]["active"]:
+                try:
+                    flows.clear_untranslated([rows[i]])
+                except (ValueError, OSError, subprocess.SubprocessError):
+                    app.logger.exception("UDP-Conntrack")
+                    flash("Regel aktiv. Bei ausbleibender Antwort UDP-Client neu verbinden.")
             if i < len(old) and old[i]["active"]:
                 try:
                     flows.revoke([old[i]], rows)
@@ -318,3 +324,7 @@ if __name__ == "__main__":
         if rule["active"]:
             available(rule)
     apply(saved)
+    try:
+        flows.clear_untranslated(saved)
+    except (ValueError, OSError, subprocess.SubprocessError):
+        app.logger.exception("UDP-Conntrack")

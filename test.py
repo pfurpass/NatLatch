@@ -154,6 +154,19 @@ add rule ip foreign testout ip daddr {app.wan} udp dport 51232 dnat to {target}:
     assert receiver.recv(4)==b"test"
     app.nft("flush","chain","ip","foreign","testout")
     assert flows.counts(app.read())==[2,1]
+    flows.clear_untranslated(app.read())
+    assert flows.counts(app.read())==[2,1]
+    send(action="toggle",id=1)
+    for port in (51232,51233):
+        subprocess.run(["conntrack","-I","-p","udp","-s","192.168.50.20","-d",app.wan,
+                        "--sport","61000","--dport",str(port),"-t","60"],check=True)
+    send(action="toggle",id=1)
+    dump = subprocess.check_output(["conntrack","-L","-p","udp"],text=True)
+    assert "dport=51232" not in dump and "dport=51233" in dump
+    app.nft("-f","-",batch=f"add rule ip foreign testout ip daddr {app.wan} udp dport 51232 dnat to {target}:8090\n")
+    udp.sendto(b"test",(app.wan,51232))
+    assert receiver.recv(4)==b"test"
+    app.nft("flush","chain","ip","foreign","testout")
     send(**{**tcp,"scope":"custom","sources":"invalid; address"})
     assert not app.read()[0].get("sources")
     send(**{**tcp,"scope":"custom","sources":app.wan+", 198.51.100.0/24"})

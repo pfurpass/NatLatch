@@ -88,3 +88,35 @@ def revoke(old, new):
     # conntrack also reports 1 if a session expired concurrently.
     if next(obsolete(),None) is not None:
         raise OSError('Verbindungen verblieben')
+
+
+def clear_untranslated(rows):
+    """Expire unanswered host-bound UDP tuples cached while DNAT was inactive."""
+    ports = {r['ext']:allowed(r) for r in rows if r['active'] and 'UDP' in r['proto']}
+    if not ports:
+        return
+    host = str(settings.address.ip)
+    base = ['-f','ipv4','-p','udp','-d',host,'-r',host,'-w','0']
+    dump = subprocess.run(['/usr/sbin/conntrack','-L',*base,'-o','extended'],
+                          check=True,capture_output=True,text=True,timeout=3)
+    deadline = time.monotonic()+5
+    for line in dump.stdout.splitlines():
+        if '[UNREPLIED]' not in line:
+            continue
+        tuples = re.findall(r'src=([\d.]+) dst=([\d.]+) sport=(\d+) dport=(\d+)',line)
+        if len(tuples)!=2:
+            continue
+        src,dst,sport,dport = tuples[0]
+        if dst!=host or tuples[1]!=(host,src,dport,sport) or int(dport) not in ports:
+            continue
+        nets = ports[int(dport)]
+        if nets and not any(ipaddress.IPv4Address(src) in net for net in nets):
+            continue
+        if time.monotonic()>deadline:
+            raise TimeoutError('Conntrack timeout')
+        # Recheck both directions during deletion, so a new DNAT flow cannot match.
+        args = ['/usr/sbin/conntrack','-D',*base,'-s',src,'-q',src,'--sport',sport,
+                '--dport',dport,'--reply-port-src',dport,'--reply-port-dst',sport]
+        result = subprocess.run(args,capture_output=True,timeout=2)
+        if result.returncode not in (0,1):
+            result.check_returncode()
