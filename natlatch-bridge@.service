@@ -1,0 +1,21 @@
+[Unit]
+Description=NatLatch Proxmox bridge registration
+
+[Service]
+WorkingDirectory=/opt/natlatch
+ExecStart=/usr/bin/python3 -B /opt/natlatch/bridge_config.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=5
+StateDirectory=natlatch-bridge
+StateDirectoryMode=0700
+UMask=0077
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/network
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX

@@ -85,7 +85,11 @@ nft list table ip natlatch
 iptables -t nat -S
 ```
 
-Unter **NAT-Netze** z. B. vmbr2 und 10.30.0.0/24 anlegen. Ein Gast kann 10.30.0.10/24 mit Gateway 10.30.0.1 und eigenem DNS erhalten. Zusätzliche Bridges werden beim Start vor pve-guests per ip wiederhergestellt. Es sind lokale Linux-Bridges ohne DHCP und ohne Proxmox-SDN-Objekt. Sie können in Proxmox-Auswahllisten fehlen. SNAT ist keine Netzisolation. Firewall, Weiterleitung und Rückrouten separat prüfen. Vor dem Löschen alle Nutzer der Bridge trennen. Weiterleitungen von einem anderen Gerät testen.
+Unter **NAT-Netze** z. B. vmbr2 und 10.30.0.0/24 anlegen. Ein Gast kann 10.30.0.10/24 mit Gateway 10.30.0.1 und eigenem DNS erhalten. NatLatch registriert zusätzliche lokale Linux-Bridges in /etc/network/interfaces mit Autostart. Sie erscheinen in der Bridge-Auswahl für VMs und Container. Einen bereits geöffneten Dialog schließen und erneut öffnen. Beim Wechsel der Bridge auch Gastadresse und Gateway anpassen. Es gibt keinen DHCP-Server und kein Proxmox-SDN-Objekt.
+
+Der separate Dienst natlatch-bridge@ wird bei Bedarf über natlatch-bridge.socket gestartet. Er sperrt die Konfiguration mit der Proxmox-Dateisperre und sichert sie vor Änderungen in /var/lib/natlatch-bridge/. Ausstehende Proxmox-Änderungen in interfaces.new blockieren Schreibvorgänge. Der Dienst entfernt nur unveränderte NatLatch-Blöcke. Der Webdienst selbst hat keinen Schreibzugriff auf /etc/network. Bestehende NatLatch-Bridges werden beim Start nachregistriert. Falls die Registrierung scheitert, zeigt journalctl -u natlatch den Fehler. Es erfolgt kein globaler Netzwerk-Reload.
+
+SNAT ist keine Netzisolation. Firewall, Weiterleitung und Rückrouten separat prüfen. Vor dem Löschen alle Nutzer der Bridge trennen. Weiterleitungen von einem anderen Gerät testen.
 
 ## Entwicklung
 

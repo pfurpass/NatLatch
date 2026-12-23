@@ -91,6 +91,11 @@ def snat(nets):
             for name,v in nets.items() if v['nat']]
 
 
+def register(op, name, cfg):
+    from bridge_config import request
+    return request(op,name,cfg['cidr'])
+
+
 def change(form, rules, apply):
     old = read()
     nets = {k:v.copy() for k,v in old.items()}
@@ -123,15 +128,25 @@ def change(form, rules, apply):
     tmp = state.with_suffix('.tmp')
     tmp.write_text(json.dumps(nets))
     created = False
+    registered = False
+    removed = False
     try:
         if name in nets:
             ensure(name,nets[name])
             created = name not in old
+        if created:
+            registered = register('add', name, nets[name])
+        if name not in nets:
+            removed = register('remove', name, old[name])
         apply(rules,nets)
         if name not in nets and owned(name):
             ip('link','del',name,'type','bridge')
         tmp.replace(state)
     except Exception:
+        if registered:
+            register('remove', name, nets[name])
+        if removed:
+            register('add', name, old[name])
         if created and owned(name):
             ip('link','del',name,'type','bridge')
         if name in old and not owned(name):

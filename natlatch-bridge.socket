@@ -1,0 +1,11 @@
+[Unit]
+Description=NatLatch local bridge registration
+
+[Socket]
+ListenStream=/run/natlatch-bridge.sock
+SocketMode=0600
+Accept=yes
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

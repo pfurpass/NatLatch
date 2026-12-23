@@ -53,12 +53,30 @@ with tempfile.TemporaryDirectory() as d:
     send(action="delete",id=0,confirm=1)
     assert not app.read() and "foreign" in app.nft("list","tables")
     import networks
+    import bridge_config
+    bridge_config.CONFIG = Path(d)/"bridge-interfaces"
+    bridge_config.BACKUPS = Path(d)/"backups"
+    initial = "auto lo\niface lo inet loopback\n\nsource /etc/network/interfaces.d/*\n"
+    bridge_config.CONFIG.write_text(initial)
+    bridge_config.request = bridge_config.update
+    pending = bridge_config.CONFIG.with_suffix(".new")
+    pending.write_text(initial)
     def network(action,cidr="10.1.2.0/24"):
         send(action="net-"+action,bridge="vmbr997",cidr=cidr,id=0)
+    network("create")
+    assert not networks.read() and "vmbr997" not in networks.links()
+    pending.unlink()
     network("create","10.20.0.0/23")
     assert not networks.read()
     network("create")
     assert "vmbr997" in networks.links()
+    registered = bridge_config.CONFIG.read_text()
+    assert "iface vmbr997 inet static" in registered and "address 10.1.2.1/24" in registered
+    assert not networks.register("add","vmbr997",networks.read()["vmbr997"])
+    bridge_config.CONFIG.write_text(registered.replace("ports none","ports eth0"))
+    network("delete")
+    assert networks.read() and "vmbr997" in networks.links()
+    bridge_config.CONFIG.write_text(registered)
     assert "masquerade" in app.nft("list","ruleset")
     networks.ensure("vmbr997",networks.read()["vmbr997"])
     send(**{**rule,"ip":"10.1.2.4"})
@@ -74,6 +92,7 @@ with tempfile.TemporaryDirectory() as d:
     networks.ip("link","del","dummy0")
     network("delete")
     assert not networks.read() and "vmbr997" not in networks.links()
+    assert bridge_config.CONFIG.read_text()==initial
     import migrate
     app.db.unlink()
     migrate.interfaces = Path(d)/"source"

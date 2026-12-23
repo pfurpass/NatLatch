@@ -2,6 +2,8 @@
 Description=NatLatch DNAT
 After=network-online.target pve-firewall.service proxmox-firewall.service
 Wants=network-online.target
+Requires=natlatch-bridge.socket
+After=natlatch-bridge.socket
 Before=pve-guests.service
 StartLimitIntervalSec=0
 

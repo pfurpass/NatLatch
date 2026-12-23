@@ -297,6 +297,10 @@ def dashboard(rows, external, nets, labels):
 if __name__ == "__main__":
     for name,cfg in networks.read().items():
         networks.ensure(name,cfg)
+        try:
+            networks.register("add",name,cfg)
+        except (OSError,ValueError):
+            app.logger.exception("Proxmox-Registrierung für %s fehlgeschlagen",name)
     saved = read()
     for rule in saved:
         if rule["active"]:
