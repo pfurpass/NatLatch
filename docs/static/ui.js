@@ -1,0 +1,96 @@
+'use strict';
+const $ = s => document.querySelector(s);
+const all = s => Array.from(document.querySelectorAll(s));
+if ($('#rules')) {
+  const rows = all('tbody tr');
+  const dialog = $('#editor');
+  const form = dialog.querySelector('form');
+  const fields = form.elements;
+  let selected = sessionStorage.getItem('net') || '';
+  if (!all('.scope').some(b => b.dataset.net === selected)) selected = '';
+  function filter() {
+    const term = $('#query').value.toLowerCase().trim();
+    const protocol = $('#protocol').value;
+    const state = $('#status').value;
+    let count = 0;
+    for (const tr of rows) {
+      const d = tr.dataset;
+      const text = (tr.textContent + ' ' + d.keywords).toLowerCase();
+      tr.hidden = !!((selected && d.bridge !== selected) || !text.includes(term) ||
+        (protocol && !d.proto.includes(protocol)) || (state && state !== d.state));
+      if (!tr.hidden) count++;
+    }
+    $('#result').textContent = count + ' von ' + rows.length + ' Regeln';
+    $('#empty').hidden = count !== 0;
+    all('.scope').forEach(b => b.classList.toggle('selected', b.dataset.net === selected));
+    sessionStorage.setItem('net',selected);
+  }
+  function page() {
+    const nets = location.hash === '#networks';
+    $('#rules').hidden = $('.heading .new-rule').hidden = nets;
+    $('#networks').hidden = $('.heading .new-net').hidden = !nets;
+    $('#page-title').textContent = nets ? 'NAT-Netze' : 'Portweiterleitungen';
+    all('nav a').forEach(a => a.classList.toggle('current',a.hash === (nets ? '#networks' : '#rules')));
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',page);
+  page();
+  filter();
+  all('.tools input,.tools select').forEach(el => el.oninput = filter);
+  all('[data-net],#reset').forEach(b => b.onclick = () => {
+    selected = b.dataset.net || '';
+    all('.tools input,.tools select').forEach(el => el.value = '');
+    if (location.hash === '#networks') location.hash = 'rules';
+    filter();
+  });
+  function hint() {
+    const d = fields.network.selectedOptions[0].dataset;
+    const prefix = d.cidr.endsWith('/24') ? d.first.slice(0,d.first.lastIndexOf('.')+1) : '';
+    fields.ip.placeholder = d.first;
+    fields.ip.value = prefix;
+    $('#range').textContent = d.first + ' – ' + d.last + ' · Gateway ' + d.gw;
+    const list = $('#targets');
+    list.replaceChildren();
+    all('.edit').map(b => JSON.parse(b.dataset.rule)).filter(r => r.bridge === fields.network.value)
+      .forEach(r => list.append(new Option(r.name,r.ip)));
+  }
+  fields.network.onchange = hint;
+  fields.ext.onchange = () => { if (!fields.port.value) fields.port.value = fields.ext.value; };
+  all('.new-rule,.edit').forEach(b => b.onclick = () => {
+    if (!fields.network.options.length) return $('#create').showModal();
+    form.reset();
+    const rule = JSON.parse(b.dataset.rule || 'null');
+    dialog.querySelector('h2').textContent = rule ? 'Regel bearbeiten' : 'Neue Regel';
+    if (rule || (selected && selected !== '?')) fields.network.value = rule ? rule.bridge : selected;
+    hint();
+    if (rule) {
+      fields.id.value = b.dataset.id;
+      for (const k of ['name','proto','ext','ip','port']) fields[k].value = rule[k];
+      for (const k of ['active','lan']) fields[k].checked = rule[k];
+    }
+    dialog.showModal();
+  });
+  all('.close').forEach(b => b.onclick = () => b.closest('dialog').close());
+  all('.new-net').forEach(b => b.onclick = () => $('#create').showModal());
+  all('.rename').forEach(b => b.onclick = () => {
+    $('#rename input[name=bridge]').value = b.dataset.name;
+    $('#rename input[name=label]').value = b.dataset.label;
+    $('#rename').showModal();
+  });
+  all('.remove').forEach(b => b.onclick = () => {
+    const net = b.dataset.network;
+    $('#remove input[name=id]').value = b.dataset.id || '0';
+    $('#remove input[name=bridge]').value = net ? b.dataset.name : '';
+    $('#remove button[name=action]').value = net ? 'net-delete' : 'delete';
+    $('#remove p').textContent = (net ? 'Bridge ' : 'Regel ') + b.dataset.name + ' entfernen?';
+    $('#remove').showModal();
+  });
+  all('.inspect').forEach(b => b.onclick = () => {
+    $('#info pre').textContent = b.dataset.raw;
+    $('#info').showModal();
+  });
+  if (document.body.hasAttribute('data-demo')) {
+    document.addEventListener('submit',e => e.preventDefault());
+    all('button[name=action]').forEach(b => { b.disabled = true; b.title = 'Nur Vorschau'; });
+  }
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NatLatch · NAT-Verwaltung für Proxmox VE</title>
+<meta name="description" content="Weboberfläche für Portweiterleitungen und lokale NAT-Netze auf Proxmox VE. Entdecke die interaktive Demo.">
+<link rel="icon" href="static/logo.svg"><link rel="stylesheet" href="static/ui.css">
+<style>
+body{background:radial-gradient(ellipse 66% 32% at 50% 12%,#332118,transparent),#101115}
+.wrap{max-width:1180px;width:92%}
+.top{display:flex;justify-content:space-between;padding:27px 0}
+.hero{text-align:center;padding:70px 0 52px}
+.hero small{font-weight:600;letter-spacing:.13em;color:#ffab76}
+h1{font-size:clamp(38px,6.1vw,80px);line-height:1.04;margin:22px auto 24px;letter-spacing:-.06em}
+em{font-style:normal;color:var(--accent)}
+.hero p{font-size:clamp(16px,2vw,20px);max-width:640px;margin:auto;color:#c3c4ca}
+.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:15px;margin-top:30px}
+.cta{padding:12px 20px;border:1px solid #ffffff30;border-radius:9px}
+.preview{display:block;position:relative;overflow:hidden;border:1px solid #454047;border-radius:16px;box-shadow:0 12px 70px #0006;aspect-ratio:1.67}
+iframe{width:1440px;height:875px;border:0;transform-origin:top left;pointer-events:none}
+#install{margin:80px auto;max-width:850px}
+h2{font-size:30px}#install p{font-size:16px;margin:12px 0}
+.cmd{display:flex;align-items:center;gap:14px;background:#1a1d23;border:1px solid var(--line);border-radius:11px;padding:18px;margin:24px 0}
+.cmd code{flex:1;overflow-wrap:anywhere;line-height:1.8}
+#install a,footer a{color:var(--accent)}
+footer{padding:24px 0;border-top:1px solid var(--line)}
+@media(max-width:600px){.hero{padding:38px 0}.cmd{flex-wrap:wrap}.cmd code{flex-basis:100%}#install{margin:42px auto}}
+</style></head>
+<body class="font-sans"><main class="wrap">
+<div class="top"><span class="brand"><img src="static/logo.svg" width="36" alt="">NatLatch</span><a href="https://github.com/pfurpass/NatLatch">GitHub ↗</a></div>
+<div class="hero"><small>SELF-HOSTED · PROXMOX VE</small>
+<h1>Welcher Port gehört<br>zu <em>welchem Netz?</em></h1>
+<p>Gib deinen Bridges Namen, filtere Weiterleitungen nach Netz und verwalte NAT direkt auf deinem Proxmox-Host.</p>
+<div class="actions"><a class="cta primary" href="demo.html">Demo ausprobieren →</a><a class="cta" href="#install">Installation</a></div></div>
+<a class="preview" href="demo.html" aria-label="Interaktive Vorschau öffnen"><iframe src="demo.html" tabindex="-1" title="NatLatch mit Beispieldaten" aria-hidden="true"></iframe></a>
+<div id="install"><h2>Installation auf dem Host</h2>
+<p>Prüfe zuerst das <a href="https://github.com/pfurpass/NatLatch/blob/master/bootstrap.sh">Installationsskript</a>. Es läuft als root und kann bei der Erstinstallation passende iptables-Regeln übernehmen. Erstelle vorher eine Sicherung.</p>
+<div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/pfurpass/NatLatch/master/bootstrap.sh | bash</code><button>Kopieren</button></div>
+<p>Der Installer zeigt die erkannten Netze vor dem Start an. Die Verwaltung läuft lokal per HTTPS auf Port 8088. <a href="https://github.com/pfurpass/NatLatch#installation">Voraussetzungen und Grenzen →</a></p></div>
+<footer>NatLatch · Unabhängiges Community-Projekt <a href="https://github.com/pfurpass/NatLatch/issues">Feedback ↗</a></footer>
+</main><script>
+const frame=document.querySelector('iframe');
+new ResizeObserver(()=>frame.style.transform='scale('+frame.parentElement.clientWidth/1440+')').observe(frame.parentElement);
+document.querySelector('.cmd button').onclick=async function(){
+const code=document.querySelector('.cmd code');
+try{await navigator.clipboard.writeText(code.textContent);this.textContent='Kopiert'}catch{getSelection().selectAllChildren(code);this.textContent='Markiert'}
+};
+</script></body></html>

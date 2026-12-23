@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NatLatch · Netzwerkverwaltung</title>
+<link rel="icon" href="static/logo.svg"><link rel="stylesheet" href="static/ui.css">
+<script defer src="static/ui.js"></script></head>
+<body class="font-sans" data-demo>
+
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="route" viewBox="0 0 24 24"><path d="M3 7h17l-4-4m5 14H4l4 4M20 7l-4 4M4 17l4-4"/></symbol>
+<symbol id="net" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="m4 16 12-12q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="exit" viewBox="0 0 24 24"><path d="M10 3H4v18h6M10 12h11l-5-5m5 5-5 5"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19l-5-5m5 5-5 5"/></symbol>
+</svg>
+
+
+
+
+
+<header><div class="wrap flex items-center"><span class="brand"><img src="static/logo.svg" alt="" width="34">NatLatch</span>
+<nav><a href="#rules"><svg class="icon" aria-hidden="true"><use href="#route"/></svg>Weiterleitungen</a><a href="#networks"><svg class="icon" aria-hidden="true"><use href="#net"/></svg>NAT-Netze</a></nav>
+<a class="account" href="./">Zur Projektseite ↗</a>
+</div></header>
+<main class="wrap">
+<p role="alert">Interaktive Vorschau mit Beispieldaten · Änderungen sind gesperrt.</p>
+<div class="heading"><div><small>vmbr0 &nbsp; / &nbsp; 192.168.50.10</small><h1 id="page-title">Portweiterleitungen</h1></div>
+<button class="primary new-rule"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Neue Regel</button><button class="primary new-net" hidden><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Neues Netz</button></div>
+<div class="workspace" id="rules">
+<aside><h3>Netzwerke</h3>
+<button class="scope" data-net=""><svg class="icon" aria-hidden="true"><use href="#net"/></svg>Alle Netze<b>5</b></button>
+
+<button class="scope" data-net="vmbr1" style="--h:165"><i></i><span>Server<small>10.20.0.0/24</small></span><b>2</b></button>
+
+<button class="scope" data-net="vmbr2" style="--h:302"><i></i><span>Medien<small>10.30.0.0/24</small></span><b>1</b></button>
+
+<button class="scope" data-net="vmbr3" style="--h:79"><i></i><span>Labor<small>10.40.0.0/24</small></span><b>2</b></button>
+
+
+<button class="quiet new-net"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Netz hinzufügen</button></aside>
+<section class="panel">
+<div class="tools"><label class="search"><svg class="icon" aria-hidden="true"><use href="#find"/></svg><input id="query" type="search" aria-label="Regeln durchsuchen" placeholder="Dienst, IP oder Port suchen …"></label>
+<select id="protocol" aria-label="Protokoll"><option value="">Alle Protokolle</option><option>TCP</option><option>UDP</option><option>TCP+UDP</option></select>
+<select id="status" aria-label="Status"><option value="">Alle Status</option><option>Aktiv</option><option>Pausiert</option><option>Extern</option></select></div>
+<div class="scroll"><table><thead><tr><th>Dienst</th><th>Extern</th><th>Ziel</th><th>Netz</th><th>Quelle</th><th>Status</th><th></th></tr></thead>
+<tbody>
+<tr data-bridge="vmbr1" data-state="Aktiv" data-proto="UDP" data-keywords="vmbr1 10.20.0.0/24" style="--h:165">
+<td><strong>WireGuard</strong></td>
+<td><span class="tag udp">UDP</span> <code>51820</code></td>
+<td><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg> <code>10.20.0.8<span>:51820</span></code></td>
+<td><button class="chip" data-net="vmbr1" title="vmbr1 10.20.0.0/24"><i></i>Server</button><small>vmbr1</small></td>
+<td>Alle</td>
+
+<td><form method="post"><input type="hidden" name="id" value="0"><button class="switch" name="action" value="toggle" aria-pressed="true" title="Pausieren">Aktiv</button></form></td>
+<td><div class="flex"><button class="quiet edit" aria-label="WireGuard bearbeiten" data-id="0" data-rule='{"active": true, "bridge": "vmbr1", "ext": 51820, "ip": "10.20.0.8", "lan": false, "name": "WireGuard", "port": 51820, "proto": "UDP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="0" data-name="WireGuard" aria-label="WireGuard löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
+
+<tr data-bridge="vmbr2" data-state="Aktiv" data-proto="TCP" data-keywords="vmbr2 10.30.0.0/24" style="--h:302">
+<td><strong>Jellyfin</strong></td>
+<td><span class="tag ">TCP</span> <code>8096</code></td>
+<td><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg> <code>10.30.0.21<span>:8096</span></code></td>
+<td><button class="chip" data-net="vmbr2" title="vmbr2 10.30.0.0/24"><i></i>Medien</button><small>vmbr2</small></td>
+<td>Heimnetz</td>
+
+<td><form method="post"><input type="hidden" name="id" value="1"><button class="switch" name="action" value="toggle" aria-pressed="true" title="Pausieren">Aktiv</button></form></td>
+<td><div class="flex"><button class="quiet edit" aria-label="Jellyfin bearbeiten" data-id="1" data-rule='{"active": true, "bridge": "vmbr2", "ext": 8096, "ip": "10.30.0.21", "lan": true, "name": "Jellyfin", "port": 8096, "proto": "TCP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="1" data-name="Jellyfin" aria-label="Jellyfin löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
+
+<tr data-bridge="vmbr1" data-state="Aktiv" data-proto="TCP" data-keywords="vmbr1 10.20.0.0/24" style="--h:165">
+<td><strong>Home Assistant</strong></td>
+<td><span class="tag ">TCP</span> <code>8123</code></td>
+<td><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg> <code>10.20.0.12<span>:8123</span></code></td>
+<td><button class="chip" data-net="vmbr1" title="vmbr1 10.20.0.0/24"><i></i>Server</button><small>vmbr1</small></td>
+<td>Heimnetz</td>
+
+<td><form method="post"><input type="hidden" name="id" value="2"><button class="switch" name="action" value="toggle" aria-pressed="true" title="Pausieren">Aktiv</button></form></td>
+<td><div class="flex"><button class="quiet edit" aria-label="Home Assistant bearbeiten" data-id="2" data-rule='{"active": true, "bridge": "vmbr1", "ext": 8123, "ip": "10.20.0.12", "lan": true, "name": "Home Assistant", "port": 8123, "proto": "TCP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="2" data-name="Home Assistant" aria-label="Home Assistant löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
+
+<tr data-bridge="vmbr3" data-state="Pausiert" data-proto="TCP" data-keywords="vmbr3 10.40.0.0/24" style="--h:79">
+<td><strong>Minecraft</strong></td>
+<td><span class="tag ">TCP</span> <code>25565</code></td>
+<td><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg> <code>10.40.0.4<span>:25565</span></code></td>
+<td><button class="chip" data-net="vmbr3" title="vmbr3 10.40.0.0/24"><i></i>Labor</button><small>vmbr3</small></td>
+<td>Alle</td>
+
+<td><form method="post"><input type="hidden" name="id" value="3"><button class="switch" name="action" value="toggle" aria-pressed="false" title="Aktivieren">Pausiert</button></form></td>
+<td><div class="flex"><button class="quiet edit" aria-label="Minecraft bearbeiten" data-id="3" data-rule='{"active": false, "bridge": "vmbr3", "ext": 25565, "ip": "10.40.0.4", "lan": false, "name": "Minecraft", "port": 25565, "proto": "TCP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="3" data-name="Minecraft" aria-label="Minecraft löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
+
+<tr data-bridge="vmbr3" data-state="Aktiv" data-proto="TCP" data-keywords="vmbr3 10.40.0.0/24" style="--h:79">
+<td><strong>Grafana</strong></td>
+<td><span class="tag ">TCP</span> <code>3080</code></td>
+<td><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg> <code>10.40.0.7<span>:3000</span></code></td>
+<td><button class="chip" data-net="vmbr3" title="vmbr3 10.40.0.0/24"><i></i>Labor</button><small>vmbr3</small></td>
+<td>Heimnetz</td>
+
+<td><form method="post"><input type="hidden" name="id" value="4"><button class="switch" name="action" value="toggle" aria-pressed="true" title="Pausieren">Aktiv</button></form></td>
+<td><div class="flex"><button class="quiet edit" aria-label="Grafana bearbeiten" data-id="4" data-rule='{"active": true, "bridge": "vmbr3", "ext": 3080, "ip": "10.40.0.7", "lan": true, "name": "Grafana", "port": 3000, "proto": "TCP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="4" data-name="Grafana" aria-label="Grafana löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
+</tbody></table></div>
+<p id="empty" hidden>Keine Regeln für diese Auswahl.</p>
+<footer><span id="result" aria-live="polite"></span><button id="reset" class="quiet">Filter zurücksetzen</button></footer>
+</section></div>
+<div id="networks" hidden>
+
+<section class="network" style="--h:165">
+<div><h2><i></i>Server <button class="quiet rename" data-name="vmbr1" data-label="Server" aria-label="Netz benennen"><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button></h2>
+<small>vmbr1 · Extern verwaltet</small></div>
+<div><small>Subnetz</small><code>10.20.0.0/24</code></div><div><small>Gateway</small><code>10.20.0.1</code></div>
+<div><small>Gastadressen</small><code>10.20.0.2 – 10.20.0.254</code></div>
+<div class="flex items-center gap-3"><button class="chip" data-net="vmbr1">2 Regeln <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+</div></section>
+
+<section class="network" style="--h:302">
+<div><h2><i></i>Medien <button class="quiet rename" data-name="vmbr2" data-label="Medien" aria-label="Netz benennen"><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button></h2>
+<small>vmbr2 · SNAT aktiv</small></div>
+<div><small>Subnetz</small><code>10.30.0.0/24</code></div><div><small>Gateway</small><code>10.30.0.1</code></div>
+<div><small>Gastadressen</small><code>10.30.0.2 – 10.30.0.254</code></div>
+<div class="flex items-center gap-3"><button class="chip" data-net="vmbr2">1 Regeln <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+<form method="post"><input type="hidden" name="id" value="0"><input type="hidden" name="bridge" value="vmbr2"><button name="action" value="net-toggle">SNAT pausieren</button></form>
+<button class="quiet remove" data-name="vmbr2" data-network="1" aria-label="Netz löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></section>
+
+<section class="network" style="--h:79">
+<div><h2><i></i>Labor <button class="quiet rename" data-name="vmbr3" data-label="Labor" aria-label="Netz benennen"><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button></h2>
+<small>vmbr3 · SNAT aktiv</small></div>
+<div><small>Subnetz</small><code>10.40.0.0/24</code></div><div><small>Gateway</small><code>10.40.0.1</code></div>
+<div><small>Gastadressen</small><code>10.40.0.2 – 10.40.0.254</code></div>
+<div class="flex items-center gap-3"><button class="chip" data-net="vmbr3">2 Regeln <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+<form method="post"><input type="hidden" name="id" value="0"><input type="hidden" name="bridge" value="vmbr3"><button name="action" value="net-toggle">SNAT pausieren</button></form>
+<button class="quiet remove" data-name="vmbr3" data-network="1" aria-label="Netz löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></section>
+
+<p>Lokale Linux-Bridges · Statische Gastadressen · Kein DHCP · Netztrennung über die Host-Firewall</p></div>
+</main>
+<dialog id="editor"><button type="button" class="quiet close" aria-label="Schließen">×</button><form method="post"><input type="hidden" name="id" value="5"><h2>Neue Regel</h2>
+<label>Dienst<input name="name" required maxlength="60" placeholder="z. B. WireGuard"></label>
+<label>Zielnetz<select name="network" required><option value="vmbr1" data-first="10.20.0.2" data-last="10.20.0.254" data-gw="10.20.0.1" data-cidr="10.20.0.0/24">Server · vmbr1 · 10.20.0.0/24</option><option value="vmbr2" data-first="10.30.0.2" data-last="10.30.0.254" data-gw="10.30.0.1" data-cidr="10.30.0.0/24">Medien · vmbr2 · 10.30.0.0/24</option><option value="vmbr3" data-first="10.40.0.2" data-last="10.40.0.254" data-gw="10.40.0.1" data-cidr="10.40.0.0/24">Labor · vmbr3 · 10.40.0.0/24</option></select></label>
+<label>Ziel-IP<input name="ip" required list="targets" autocomplete="off"></label>
+<datalist id="targets"></datalist><small id="range"></small>
+<div class="fields"><label>Protokoll<select name="proto"><option>TCP</option><option>UDP</option><option>TCP+UDP</option></select></label>
+<label>Externer Port<input type="number" min="1" max="65535" required name="ext"></label>
+<label>Ziel-Port<input type="number" min="1" max="65535" required name="port"></label></div>
+<label><input name="lan" type="checkbox" checked> Nur Heimnetz (192.168.50.0/24)</label>
+<label><input name="active" type="checkbox" checked> Aktiv</label>
+<button class="primary" name="action" value="save">Speichern</button></form></dialog>
+<dialog id="create"><button type="button" class="quiet close" aria-label="Schließen">×</button><form method="post"><input type="hidden" name="id" value="0"><h2>Neues NAT-Netz</h2>
+<label>Bridge (vmbr2 bis vmbr999)<input name="bridge" required placeholder="vmbr2"></label>
+<label>Privates IPv4-Netz (/16 bis /29)<input name="cidr" required placeholder="10.1.0.0/24"></label>
+<p>Die erste Hostadresse wird das Gateway. SNAT wird über vmbr0 aktiviert. Die Bridge ist lokal und kein Proxmox-SDN-Objekt.</p>
+<button name="action" value="net-create" class="primary">Netz erstellen</button></form></dialog>
+<dialog id="rename"><button type="button" class="quiet close" aria-label="Schließen">×</button><form method="post"><input type="hidden" name="id" value="0"><h2>Netz benennen</h2><input name="bridge" type="hidden">
+<label>Anzeigename<input name="label" maxlength="32" placeholder="z. B. Server"></label><p>Die Bridge behält ihren technischen Namen.</p><button class="primary" name="action" value="rename">Speichern</button></form></dialog>
+<dialog id="remove"><button type="button" class="quiet close" aria-label="Schließen">×</button><form method="post"><input type="hidden" name="id" value="0"><input name="bridge" type="hidden"><input name="confirm" type="hidden" value="1"><h2>Löschen bestätigen</h2><p></p><button class="danger" name="action">Endgültig löschen</button></form></dialog>
+<dialog id="info"><button type="button" class="quiet close" aria-label="Schließen">×</button><h2>Externe Regel</h2><pre></pre></dialog>
+</body></html>
