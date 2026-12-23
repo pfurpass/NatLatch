@@ -18,6 +18,8 @@ if __name__ == '__main__':
              ('Home Assistant','TCP','20.0.12',8123,8123,True,True),
              ('Minecraft','TCP','40.0.4',25565,25565,False,False),
              ('Grafana','TCP','40.0.7',3000,3080,True,True)]]
+    for row,count in zip(rows,[3,2,4,0,2]):
+        row["example"] = count
     with app.app.test_request_context('/'):
         page = app.render_template('index.html',demo=True,**app.dashboard(rows,[],nets,labels))
     Path('docs/demo.html').write_text(page)

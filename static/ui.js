@@ -54,6 +54,20 @@ if ($('#rules')) {
     all('.edit').map(b => JSON.parse(b.dataset.rule)).filter(r => r.bridge === fields.network.value)
       .forEach(r => list.append(new Option(r.name,r.ip)));
   }
+  const access = $('#access');
+  function explain() {
+    const scope = fields.scope.value;
+    $('#custom').hidden = scope !== 'custom';
+    fields.sources.disabled = scope !== 'custom';
+    fields.sources.required = scope === 'custom';
+    const target = access.dataset.wan + ':' + (fields.ext.value || 'Port');
+    const who = {lan:'nur von Geräten mit Quell-IP in ' + access.dataset.lan,
+      all:'von jeder Quell-IP, die den Host erreicht',
+      custom:'nur von den angegebenen Quell-IPs (mit Komma trennen)'}[scope];
+    access.textContent = fields.active.checked ? 'Zugriff auf ' + target + ' ' + who + '.'
+      : 'Pausiert. Beim Speichern werden bestehende Weiterleitungen dieser Regel getrennt.';
+  }
+  for (const field of [fields.scope,fields.ext,fields.active]) field.oninput = explain;
   fields.network.onchange = hint;
   fields.ext.onchange = () => { if (!fields.port.value) fields.port.value = fields.ext.value; };
   all('.new-rule,.edit').forEach(b => b.onclick = () => {
@@ -66,8 +80,11 @@ if ($('#rules')) {
     if (rule) {
       fields.id.value = b.dataset.id;
       for (const k of ['name','proto','ext','ip','port']) fields[k].value = rule[k];
-      for (const k of ['active','lan']) fields[k].checked = rule[k];
+      fields.active.checked = rule.active;
+      fields.scope.value = rule.sources ? 'custom' : (rule.lan ? 'lan' : 'all');
+      fields.sources.value = (rule.sources || []).join(', ');
     }
+    explain();
     dialog.showModal();
   });
   all('.close').forEach(b => b.onclick = () => b.closest('dialog').close());
@@ -89,7 +106,27 @@ if ($('#rules')) {
     $('#info pre').textContent = b.dataset.raw;
     $('#info').showModal();
   });
-  if (document.body.hasAttribute('data-demo')) {
+  async function refreshCounts() {
+    if (!document.hidden && !$('#rules').hidden) {
+      const cells = all('.connections');
+      try {
+        const response = await fetch('/?counts=' + $('#rules').dataset.revision, {cache:'no-store'});
+        if (response.status === 409) {
+          cells.forEach(el => el.textContent = 'Bitte neu laden');
+          return;
+        }
+        if (!response.ok) throw Error();
+        const {counts} = await response.json();
+        cells.forEach((el,i) => el.textContent = counts[i] + (counts[i] === 1 ? ' Verbindung' : ' Verbindungen'));
+      } catch {
+        cells.forEach(el => el.textContent = 'Anzahl unbekannt');
+      }
+    }
+    setTimeout(refreshCounts,10000);
+  }
+  if (!document.body.hasAttribute('data-demo')) {
+    refreshCounts();
+  } else {
     document.addEventListener('submit',e => e.preventDefault());
     all('button[name=action]').forEach(b => { b.disabled = true; b.title = 'Nur Vorschau'; });
   }

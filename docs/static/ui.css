@@ -118,3 +118,7 @@ td:last-child div{justify-content:end}
 .network .flex{flex-wrap:wrap}
 dialog{padding:24px 16px}
 }
+.connections{padding:0;margin-top:3px;font-size:11px;font-variant-numeric:tabular-nums}
+#access{line-height:1.55;border-left:2px solid var(--accent);padding-left:12px}
+#editor{width:min(94vw,500px)}
+#editor form{gap:12px}

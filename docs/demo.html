@@ -28,7 +28,7 @@
 <p role="alert">Interaktive Vorschau mit Beispieldaten · Änderungen sind gesperrt.</p>
 <div class="heading"><div><small>vmbr0 &nbsp; / &nbsp; 192.168.50.10</small><h1 id="page-title">Portweiterleitungen</h1></div>
 <button class="primary new-rule"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Neue Regel</button><button class="primary new-net" hidden><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Neues Netz</button></div>
-<div class="workspace" id="rules">
+<div class="workspace" id="rules" data-revision="d4f5e5e06fe242f853def3eae4b5687f457eac886c2673fcf09062b49cd3aa54">
 <aside><h3>Netzwerke</h3>
 <button class="scope" data-net=""><svg class="icon" aria-hidden="true"><use href="#net"/></svg>Alle Netze<b>5</b></button>
 
@@ -53,28 +53,31 @@
 <td><button class="chip" data-net="vmbr1" title="vmbr1 10.20.0.0/24"><i></i>Server</button><small>vmbr1</small></td>
 <td>Alle</td>
 
-<td><form method="post"><input type="hidden" name="id" value="0"><button class="switch" name="action" value="toggle" aria-pressed="true" title="Pausieren">Aktiv</button></form></td>
-<td><div class="flex"><button class="quiet edit" aria-label="WireGuard bearbeiten" data-id="0" data-rule='{"active": true, "bridge": "vmbr1", "ext": 51820, "ip": "10.20.0.8", "lan": false, "name": "WireGuard", "port": 51820, "proto": "UDP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="0" data-name="WireGuard" aria-label="WireGuard löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
+<td><form method="post"><input type="hidden" name="id" value="0"><button class="switch" name="action" value="toggle" aria-pressed="true" title="Pausieren und Verbindungen trennen">Aktiv</button></form>
+<small class="connections" title="TCP mit Status ESTABLISHED und laufende UDP-Zuordnungen. Aktualisierung alle 10 Sekunden.">3 Verbindungen</small></td>
+<td><div class="flex"><button class="quiet edit" aria-label="WireGuard bearbeiten" data-id="0" data-rule='{"active": true, "bridge": "vmbr1", "example": 3, "ext": 51820, "ip": "10.20.0.8", "lan": false, "name": "WireGuard", "port": 51820, "proto": "UDP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="0" data-name="WireGuard" aria-label="WireGuard löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
 
 <tr data-bridge="vmbr2" data-state="Aktiv" data-proto="TCP" data-keywords="vmbr2 10.30.0.0/24" style="--h:302">
 <td><strong>Jellyfin</strong></td>
 <td><span class="tag ">TCP</span> <code>8096</code></td>
 <td><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg> <code>10.30.0.21<span>:8096</span></code></td>
 <td><button class="chip" data-net="vmbr2" title="vmbr2 10.30.0.0/24"><i></i>Medien</button><small>vmbr2</small></td>
-<td>Heimnetz</td>
+<td><span title="192.168.50.0/24">Heimnetz</span></td>
 
-<td><form method="post"><input type="hidden" name="id" value="1"><button class="switch" name="action" value="toggle" aria-pressed="true" title="Pausieren">Aktiv</button></form></td>
-<td><div class="flex"><button class="quiet edit" aria-label="Jellyfin bearbeiten" data-id="1" data-rule='{"active": true, "bridge": "vmbr2", "ext": 8096, "ip": "10.30.0.21", "lan": true, "name": "Jellyfin", "port": 8096, "proto": "TCP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="1" data-name="Jellyfin" aria-label="Jellyfin löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
+<td><form method="post"><input type="hidden" name="id" value="1"><button class="switch" name="action" value="toggle" aria-pressed="true" title="Pausieren und Verbindungen trennen">Aktiv</button></form>
+<small class="connections" title="TCP mit Status ESTABLISHED und laufende UDP-Zuordnungen. Aktualisierung alle 10 Sekunden.">2 Verbindungen</small></td>
+<td><div class="flex"><button class="quiet edit" aria-label="Jellyfin bearbeiten" data-id="1" data-rule='{"active": true, "bridge": "vmbr2", "example": 2, "ext": 8096, "ip": "10.30.0.21", "lan": true, "name": "Jellyfin", "port": 8096, "proto": "TCP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="1" data-name="Jellyfin" aria-label="Jellyfin löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
 
 <tr data-bridge="vmbr1" data-state="Aktiv" data-proto="TCP" data-keywords="vmbr1 10.20.0.0/24" style="--h:165">
 <td><strong>Home Assistant</strong></td>
 <td><span class="tag ">TCP</span> <code>8123</code></td>
 <td><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg> <code>10.20.0.12<span>:8123</span></code></td>
 <td><button class="chip" data-net="vmbr1" title="vmbr1 10.20.0.0/24"><i></i>Server</button><small>vmbr1</small></td>
-<td>Heimnetz</td>
+<td><span title="192.168.50.0/24">Heimnetz</span></td>
 
-<td><form method="post"><input type="hidden" name="id" value="2"><button class="switch" name="action" value="toggle" aria-pressed="true" title="Pausieren">Aktiv</button></form></td>
-<td><div class="flex"><button class="quiet edit" aria-label="Home Assistant bearbeiten" data-id="2" data-rule='{"active": true, "bridge": "vmbr1", "ext": 8123, "ip": "10.20.0.12", "lan": true, "name": "Home Assistant", "port": 8123, "proto": "TCP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="2" data-name="Home Assistant" aria-label="Home Assistant löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
+<td><form method="post"><input type="hidden" name="id" value="2"><button class="switch" name="action" value="toggle" aria-pressed="true" title="Pausieren und Verbindungen trennen">Aktiv</button></form>
+<small class="connections" title="TCP mit Status ESTABLISHED und laufende UDP-Zuordnungen. Aktualisierung alle 10 Sekunden.">4 Verbindungen</small></td>
+<td><div class="flex"><button class="quiet edit" aria-label="Home Assistant bearbeiten" data-id="2" data-rule='{"active": true, "bridge": "vmbr1", "example": 4, "ext": 8123, "ip": "10.20.0.12", "lan": true, "name": "Home Assistant", "port": 8123, "proto": "TCP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="2" data-name="Home Assistant" aria-label="Home Assistant löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
 
 <tr data-bridge="vmbr3" data-state="Pausiert" data-proto="TCP" data-keywords="vmbr3 10.40.0.0/24" style="--h:79">
 <td><strong>Minecraft</strong></td>
@@ -83,18 +86,20 @@
 <td><button class="chip" data-net="vmbr3" title="vmbr3 10.40.0.0/24"><i></i>Labor</button><small>vmbr3</small></td>
 <td>Alle</td>
 
-<td><form method="post"><input type="hidden" name="id" value="3"><button class="switch" name="action" value="toggle" aria-pressed="false" title="Aktivieren">Pausiert</button></form></td>
-<td><div class="flex"><button class="quiet edit" aria-label="Minecraft bearbeiten" data-id="3" data-rule='{"active": false, "bridge": "vmbr3", "ext": 25565, "ip": "10.40.0.4", "lan": false, "name": "Minecraft", "port": 25565, "proto": "TCP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="3" data-name="Minecraft" aria-label="Minecraft löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
+<td><form method="post"><input type="hidden" name="id" value="3"><button class="switch" name="action" value="toggle" aria-pressed="false" title="Aktivieren">Pausiert</button></form>
+<small class="connections" title="TCP mit Status ESTABLISHED und laufende UDP-Zuordnungen. Aktualisierung alle 10 Sekunden.">0 Verbindungen</small></td>
+<td><div class="flex"><button class="quiet edit" aria-label="Minecraft bearbeiten" data-id="3" data-rule='{"active": false, "bridge": "vmbr3", "example": 0, "ext": 25565, "ip": "10.40.0.4", "lan": false, "name": "Minecraft", "port": 25565, "proto": "TCP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="3" data-name="Minecraft" aria-label="Minecraft löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
 
 <tr data-bridge="vmbr3" data-state="Aktiv" data-proto="TCP" data-keywords="vmbr3 10.40.0.0/24" style="--h:79">
 <td><strong>Grafana</strong></td>
 <td><span class="tag ">TCP</span> <code>3080</code></td>
 <td><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg> <code>10.40.0.7<span>:3000</span></code></td>
 <td><button class="chip" data-net="vmbr3" title="vmbr3 10.40.0.0/24"><i></i>Labor</button><small>vmbr3</small></td>
-<td>Heimnetz</td>
+<td><span title="192.168.50.0/24">Heimnetz</span></td>
 
-<td><form method="post"><input type="hidden" name="id" value="4"><button class="switch" name="action" value="toggle" aria-pressed="true" title="Pausieren">Aktiv</button></form></td>
-<td><div class="flex"><button class="quiet edit" aria-label="Grafana bearbeiten" data-id="4" data-rule='{"active": true, "bridge": "vmbr3", "ext": 3080, "ip": "10.40.0.7", "lan": true, "name": "Grafana", "port": 3000, "proto": "TCP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="4" data-name="Grafana" aria-label="Grafana löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
+<td><form method="post"><input type="hidden" name="id" value="4"><button class="switch" name="action" value="toggle" aria-pressed="true" title="Pausieren und Verbindungen trennen">Aktiv</button></form>
+<small class="connections" title="TCP mit Status ESTABLISHED und laufende UDP-Zuordnungen. Aktualisierung alle 10 Sekunden.">2 Verbindungen</small></td>
+<td><div class="flex"><button class="quiet edit" aria-label="Grafana bearbeiten" data-id="4" data-rule='{"active": true, "bridge": "vmbr3", "example": 2, "ext": 3080, "ip": "10.40.0.7", "lan": true, "name": "Grafana", "port": 3000, "proto": "TCP"}'><svg class="icon" aria-hidden="true"><use href="#pen"/></svg></button><button class="quiet remove" data-id="4" data-name="Grafana" aria-label="Grafana löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></td></tr>
 </tbody></table></div>
 <p id="empty" hidden>Keine Regeln für diese Auswahl.</p>
 <footer><span id="result" aria-live="polite"></span><button id="reset" class="quiet">Filter zurücksetzen</button></footer>
@@ -137,7 +142,12 @@
 <div class="fields"><label>Protokoll<select name="proto"><option>TCP</option><option>UDP</option><option>TCP+UDP</option></select></label>
 <label>Externer Port<input type="number" min="1" max="65535" required name="ext"></label>
 <label>Ziel-Port<input type="number" min="1" max="65535" required name="port"></label></div>
-<label><input name="lan" type="checkbox" checked> Nur Heimnetz (192.168.50.0/24)</label>
+<label>Zugriffsbereich<select name="scope">
+<option value="lan">Nur Heimnetz (192.168.50.0/24)</option>
+<option value="all">Alle Quell-IPs</option>
+<option value="custom">Eigene IPs und Subnetze</option></select></label>
+<label id="custom" hidden>Erlaubte Quell-IPs und Netze<input name="sources" maxlength="800" placeholder="192.0.2.10, 198.51.100.0/24" autocomplete="off"></label>
+<small id="access" data-wan="192.168.50.10" data-lan="192.168.50.0/24" aria-live="polite"></small>
 <label><input name="active" type="checkbox" checked> Aktiv</label>
 <button class="primary" name="action" value="save">Speichern</button></form></dialog>
 <dialog id="create"><button type="button" class="quiet close" aria-label="Schließen">×</button><form method="post"><input type="hidden" name="id" value="0"><h2>Neues NAT-Netz</h2>

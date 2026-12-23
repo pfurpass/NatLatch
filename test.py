@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory() as d:
     with patch("pveauth.ticket",return_value=ok):
         send(**form)
     rule = dict(action="save", id=0, proto="TCP+UDP", ext=51820, ip="10.20.0.254",
-                port=51820, active="on", lan="on", name="wg")
+                port=51820, active="on", scope="lan", name="wg")
     send(**rule,network="vmbr99")
     assert app.read()==[]
     send(**rule,network="vmbr1")
@@ -88,3 +88,49 @@ with tempfile.TemporaryDirectory() as d:
     assert "DNAT" not in subprocess.check_output([migrate.legacy,"-t","nat","-S"],text=True)
     assert (Path(d)/"interfaces").read_text()==original
     assert "udp dport 51820" in app.nft("list","ruleset")
+
+    # Real DNAT state on loopback, isolated from the host. OUTPUT substitutes
+    # for inbound traffic only while creating the three client connections.
+    import socket
+    import flows
+    send(action="delete",id=0,confirm=1)
+    target = "10.20.0.8"
+    networks.ip("addr","add",target+"/24","dev","lo")
+    tcp = dict(action="save",id=0,name="Browser",proto="TCP",ext=51231,
+               ip=target,port=8090,active="on",scope="all")
+    send(**tcp)
+    send(**{**tcp,"id":1,"name":"Tunnel","ext":51232,"proto":"UDP"})
+    app.nft("-f","-",batch=f"""add chain ip foreign testout {{ type nat hook output priority -100; }}
+add rule ip foreign testout ip daddr {app.wan} tcp dport 51231 dnat to {target}:8090
+add rule ip foreign testout ip daddr {app.wan} udp dport 51232 dnat to {target}:8090
+""")
+    listener = socket.create_server((target,8090))
+    listener.settimeout(2)
+    first = socket.create_connection((app.wan,51231),timeout=2)
+    a,_ = listener.accept()
+    second = socket.create_connection((app.wan,51231),timeout=2,source_address=(target,0))
+    b,_ = listener.accept()
+    udp = socket.socket(type=socket.SOCK_DGRAM)
+    receiver = socket.socket(type=socket.SOCK_DGRAM)
+    receiver.bind((target,8090))
+    receiver.settimeout(2)
+    udp.sendto(b"test",(app.wan,51232))
+    assert receiver.recv(4)==b"test"
+    app.nft("flush","chain","ip","foreign","testout")
+    assert flows.counts(app.read())==[2,1]
+    send(**{**tcp,"scope":"custom","sources":"invalid; address"})
+    assert not app.read()[0].get("sources")
+    send(**{**tcp,"scope":"custom","sources":app.wan+", 198.51.100.0/24"})
+    assert app.read()[0]["sources"] == [app.wan+"/32","198.51.100.0/24"]
+    assert flows.counts(app.read())==[1,1]
+    assert len(list(flows.snapshot()))==2
+    first.sendall(b"x")
+    a.settimeout(1)
+    assert a.recv(1)==b"x"
+    send(action="toggle",id=0)
+    assert flows.counts(app.read())==[0,1]
+    assert len(list(flows.snapshot()))==1
+    send(action="delete",id=1,confirm=1)
+    assert not list(flows.snapshot())
+    for sock in (listener,first,second,a,b,udp,receiver):
+        sock.close()

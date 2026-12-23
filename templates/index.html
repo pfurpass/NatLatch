@@ -37,7 +37,7 @@
 {% if demo %}<p role="alert">Interaktive Vorschau mit Beispieldaten · Änderungen sind gesperrt.</p>{% endif %}
 <div class="heading"><div><small>{{uplink}} &nbsp; / &nbsp; {{wan}}</small><h1 id="page-title">Portweiterleitungen</h1></div>
 <button class="primary new-rule">{{icon('plus')}}Neue Regel</button><button class="primary new-net" hidden>{{icon('plus')}}Neues Netz</button></div>
-<div class="workspace" id="rules">
+<div class="workspace" id="rules" data-revision="{{revision}}">
 <aside><h3>Netzwerke</h3>
 <button class="scope" data-net="">{{icon('net')}}Alle Netze<b>{{rules|length}}</b></button>
 {% for name,v in bridges.items() %}
@@ -56,9 +56,10 @@
 <td><span class="tag {{'udp' if a.proto=='UDP'}}">{{a.proto or '–'}}</span> <code>{{a.ext}}</code>{% if a.any_destination %}<small>Alle Ziel-IPs</small>{% endif %}</td>
 <td>{{icon('arrow')}} <code>{{a.ip}}<span>:{{a.port}}</span></code></td>
 <td><button class="chip" data-net="{{a.bridge or '?'}}" title="{{a.bridge}} {{n.cidr if n}}"><i></i>{{n.label if n else 'Sonstige'}}</button>{% if n and n.label != a.bridge %}<small>{{a.bridge}}</small>{% endif %}</td>
-<td>{{(a.src or 'Details') if a.origin else ('Heimnetz' if a.lan else 'Alle')}}</td>
+<td>{% if a.origin %}{{a.src or 'Details'}}{% elif a.sources %}<span title="{{a.sources|join(', ')}}">{{a.sources|length}} {{'Quelle' if a.sources|length == 1 else 'Quellen'}}</span>{% elif a.lan %}<span title="{{lan}}">Heimnetz</span>{% else %}Alle{% endif %}</td>
 {% if a.origin %}<td>Extern</td><td><button class="inspect" data-raw="{{a.raw}}">Details</button></td>{% else %}
-<td><form method="post">{{hidden(loop.index0)}}<button class="switch" name="action" value="toggle" aria-pressed="{{'true' if a.active else 'false'}}" title="{{'Pausieren' if a.active else 'Aktivieren'}}">{{state}}</button></form></td>
+<td><form method="post">{{hidden(loop.index0)}}<button class="switch" name="action" value="toggle" aria-pressed="{{'true' if a.active else 'false'}}" title="{{'Pausieren und Verbindungen trennen' if a.active else 'Aktivieren'}}">{{state}}</button></form>
+<small class="connections" title="TCP mit Status ESTABLISHED und laufende UDP-Zuordnungen. Aktualisierung alle 10 Sekunden.">{{a.example if demo else '…'}} Verbindungen</small></td>
 <td><div class="flex"><button class="quiet edit" aria-label="{{a.name}} bearbeiten" data-id="{{loop.index0}}" data-rule='{{a|tojson}}'>{{icon('pen')}}</button><button class="quiet remove" data-id="{{loop.index0}}" data-name="{{a.name}}" aria-label="{{a.name}} löschen">{{icon('trash')}}</button></div></td>{% endif %}</tr>
 {% endfor %}</tbody></table></div>
 <p id="empty" hidden>Keine Regeln für diese Auswahl.</p>
@@ -85,7 +86,12 @@
 <div class="fields"><label>Protokoll<select name="proto"><option>TCP</option><option>UDP</option><option>TCP+UDP</option></select></label>
 <label>Externer Port<input type="number" min="1" max="65535" required name="ext"></label>
 <label>Ziel-Port<input type="number" min="1" max="65535" required name="port"></label></div>
-<label><input name="lan" type="checkbox" checked> Nur Heimnetz ({{lan}})</label>
+<label>Zugriffsbereich<select name="scope">
+<option value="lan">Nur Heimnetz ({{lan}})</option>
+<option value="all">Alle Quell-IPs</option>
+<option value="custom">Eigene IPs und Subnetze</option></select></label>
+<label id="custom" hidden>Erlaubte Quell-IPs und Netze<input name="sources" maxlength="800" placeholder="192.0.2.10, 198.51.100.0/24" autocomplete="off"></label>
+<small id="access" data-wan="{{wan}}" data-lan="{{lan}}" aria-live="polite"></small>
 <label><input name="active" type="checkbox" checked> Aktiv</label>
 <button class="primary" name="action" value="save">Speichern</button></form></dialog>
 <dialog id="create">{{close()}}<form method="post">{{hidden()}}<h2>Neues NAT-Netz</h2>

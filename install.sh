@@ -9,6 +9,7 @@ if [[ -d "$target" && ( $(stat -c %u "$target") != 0 || $(find "$target" -maxdep
     echo "Unsicheres Zielverzeichnis." >&2
     exit 1
 fi
+[[ -x /usr/sbin/conntrack ]] || { echo "Bitte apt install conntrack ausführen." >&2; exit 1; }
 for tool in /usr/sbin/{ip,nft,iptables-legacy,iptables-legacy-save} iptables openssl systemctl curl python3; do
     command -v "$tool" >/dev/null || { echo "$tool fehlt." >&2; exit 1; }
 done
@@ -40,7 +41,7 @@ if [[ -d /var/lib/natlatch ]]; then cp -a /var/lib/natlatch "$backup/state"; fi
 if [[ -f /etc/systemd/system/natlatch.service ]]; then cp -a /etc/systemd/system/natlatch.service "$backup/"; fi
 install -d -m 700 "$target" /var/lib/natlatch
 if [[ $(pwd -P) != "$target" ]]; then
-    cp -R app.py networks.py settings.py inventory.py pveauth.py migrate.py requirements.txt \
+    cp -R app.py flows.py networks.py settings.py inventory.py pveauth.py migrate.py requirements.txt \
         templates static install.sh bootstrap.sh natlatch.service README.md THIRD_PARTY_NOTICES.md test.py "$target/"
 fi
 cd "$target"

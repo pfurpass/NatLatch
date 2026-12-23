@@ -1,5 +1,6 @@
 import hashlib
 import pveauth
+import flows
 import networks
 import inventory
 import os
@@ -34,6 +35,9 @@ def validate(rows):
             raise ValueError("Ungültiger Name")
         if r["proto"] not in protocols or any(type(r[k]) is not bool for k in ("active", "lan")):
             raise ValueError("Ungültige Optionen")
+        if "sources" in r:
+            if r["lan"] or not isinstance(r["sources"],list) or flows.sources(",".join(r["sources"])) != r["sources"]:
+                raise ValueError("Ungültige Quelladressen")
         try:
             ip = ipaddress.IPv4Address(str(r["ip"]))
         except ValueError:
@@ -86,7 +90,8 @@ def apply(rows, nets=None):
     lines.extend(networks.snat(nets))
     for r in rows:
         if r["active"]:
-            src = f"ip saddr {settings.address.network} " if r["lan"] else ""
+            permitted = flows.allowed(r)
+            src = "ip saddr { " + ", ".join(map(str,permitted)) + " } " if permitted else ""
             dst = "" if r.get("any_destination") else f"ip daddr {wan} "
             for proto in protocols[r["proto"]]:
                 lines.append(f'add rule {chain} iifname "{settings.uplink}" {dst}{src}'
@@ -118,7 +123,7 @@ def save(old, rows):
 @app.after_request
 def headers(response):
     response.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
-        "Content-Security-Policy": "default-src 'none'; script-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"})
+        "Content-Security-Policy": "default-src 'none'; connect-src 'self'; script-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"})
     return response
 
 
@@ -159,6 +164,13 @@ def index():
     if not session.get("admin"):
         return render_template("index.html", csrf=token)
     old = read()
+    if request.method == "GET" and "counts" in request.args:
+        if request.args["counts"] != rule_version(old):
+            abort(409)
+        try:
+            return {"counts":flows.counts(old)}
+        except (ValueError,OSError,subprocess.SubprocessError):
+            abort(503)
     rows = [r.copy() for r in old]
     nets = networks.read()
     try:
@@ -205,8 +217,13 @@ def index():
                     ext, port = int(f["ext"]), int(f["port"])
                 except ValueError:
                     raise ValueError("Ganzzahlige Ports erforderlich") from None
+                scope = f.get("scope")
+                if scope not in ("lan","all","custom"):
+                    raise ValueError("Bitte Zugriffsbereich wählen")
                 r = dict(name=f["name"].strip(), proto=f["proto"], ip=f["ip"], ext=ext,
-                         port=port, lan="lan" in f, active="active" in f)
+                         port=port, lan=scope=="lan", active="active" in f)
+                if scope=="custom":
+                    r["sources"] = flows.sources(f.get("sources",""))
                 if i < len(rows) and rows[i].get("any_destination"):
                     r["any_destination"] = True
                 rows[i:i+1] = [r]
@@ -229,6 +246,12 @@ def index():
                     if str(other.get("ext")) == str(rows[i]["ext"]) and other.get("proto","").lower() in protocols[rows[i]["proto"]]:
                         raise ValueError("Port durch externe DNAT-Regel belegt")
             save(old, rows)
+            if i < len(old) and old[i]["active"]:
+                try:
+                    flows.revoke([old[i]], rows)
+                except (ValueError, OSError, subprocess.SubprocessError):
+                    app.logger.exception("Conntrack")
+                    flash("Regel gespeichert. Bestehende Verbindungen konnten nicht sicher getrennt werden. Conntrack prüfen.")
         except ValueError as exc:
             flash(str(exc))
         except (OSError, RuntimeError, subprocess.SubprocessError):
@@ -237,6 +260,10 @@ def index():
         return redirect("/")
     return render_template("index.html", csrf=token, version=version,
                            **dashboard(rows, external or [], nets, labels))
+
+
+def rule_version(rows):
+    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
 
 
 def bridge_for(value, interfaces):
@@ -264,7 +291,7 @@ def dashboard(rows, external, nets, labels):
             bridges[key]["count"] += 1
         rules.append(dict(r,bridge=key))
     return dict(rules=rules,bridges=bridges,wan=wan,uplink=settings.uplink,
-                lan=settings.address.network, total=len(rows))
+                lan=settings.address.network, total=len(rows), revision=rule_version(rows))
 
 
 if __name__ == "__main__":

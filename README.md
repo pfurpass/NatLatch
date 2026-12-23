@@ -17,7 +17,7 @@ NatLatch läuft direkt auf einem Proxmox-Host. Jede Weiterleitung trägt den Nam
 
 Für einen einzelnen Proxmox-VE-Host mit systemd, aktivem IPv4-Forwarding, privatem Managementnetz und fester IPv4-Adresse auf der Standard-Bridge. Die Erkennung erwartet je Bridge eine globale IPv4-Adresse. Überlappende Subnetze und öffentliche Managementadressen werden abgelehnt. Die IPv4-Adresse der internen Bridge dient als Gateway. Bei mehreren Routen unbedingt die Auswahl prüfen.
 
-Benötigt werden Python 3.11 oder neuer mit venv, curl, iproute2, nft, iptables inklusive Legacy-Werkzeugen und OpenSSL. Installiere nur fehlende Pakete. Die Installation wechselt keine iptables-Alternative und aktiviert keinen weiteren Firewall-Dienst.
+Benötigt werden Python 3.11 oder neuer mit venv, curl, iproute2, conntrack, nft, iptables inklusive Legacy-Werkzeugen und OpenSSL. Installiere nur fehlende Pakete. Die Installation wechselt keine iptables-Alternative und aktiviert keinen weiteren Firewall-Dienst.
 
 > **Vorher sichern.** Die Installation läuft als root, kann die aktive NAT-Konfiguration ändern und bearbeitet bei passender Migration /etc/network/interfaces. Halte einen unabhängigen Konsolenzugang bereit. Prüfe [bootstrap.sh](bootstrap.sh), [install.sh](install.sh) und [migrate.py](migrate.py) vor der Ausführung. Der Schnellstart lädt den aktuellen Stand des master-Branches.
 
@@ -52,6 +52,16 @@ Die Zieladresse muss zu einem bekannten internen Netz gehören. Einzelne TCP- un
 
 **Bei Zweifeln bleibt der komplette Bestand extern.** Dies gilt z. B. für zusätzliche PREROUTING-Logik, individuelle Quellfilter, Portbereiche, native nftables-DNAT-Regeln, eine ausstehende interfaces.new oder Regeln aus weiteren Dateien ohne passendes Hook-Paar. Externe DNAT-Regeln werden soweit erkennbar schreibgeschützt angezeigt. Komplexe Maps, Sprünge und Portbereiche werden nicht vollständig ausgewertet. Die Portprüfung erkennt lokale Socket-Belegungen und explizite Einzelports. Reserviert sind TCP 22, 8006 und 8088.
 
+## Zugriff und Verbindungen
+
+- **Nur Heimnetz** prüft die Quell-IP, die Proxmox sieht. Ein Gerät im Managementnetz kann die aktivierte Weiterleitung über die Host-IP und den externen Port erreichen. Die Zieladresse ändert sich durch den Filter nicht. Wenn ein Router oder Proxy die Quell-IP umschreibt, sieht Proxmox eventuell dessen interne Adresse.
+- **Alle Quell-IPs** erlaubt die Weiterleitung für alle Quellen, die den Host erreichen. Der Router und die Firewall werden nicht umkonfiguriert.
+- **Eigene IPs und Subnetze** akzeptiert bis zu 32 durch Kommas getrennte IPv4-Adressen oder Netzadressen mit Präfix. Beispiel: `192.0.2.10, 198.51.100.0/24`.
+
+Die Übersicht aktualisiert den Zähler alle zehn Sekunden. Er zählt etablierte TCP-Verbindungen und noch gespeicherte UDP-Zuordnungen, keine einzelnen Personen. Eine geladene Seite kann nach der Trennung sichtbar bleiben. Direktzugriffe auf die Gastadresse und externe Regeln sind unabhängig von der Weiterleitung.
+
+Die Zuordnung erfolgt nach Protokoll, externem Port, ursprünglicher Zieladresse (falls eingeschränkt), Quelle, Gast-IP und Zielport in der Standard-Conntrack-Zone. Identische fremde Zuordnungen lassen sich nicht anhand der eingehenden Bridge unterscheiden. Keine überlappenden Regeln anlegen. Bei Problemen mit dem Entfernen bleibt die neue Regel gespeichert und die Oberfläche zeigt eine Warnung an.
+
 ## Betrieb
 
 Die Web-App läuft mit administrativen Netzwerkfähigkeiten. Beschränke den Zugriff auf ein vertrauenswürdiges Managementnetz. Keine öffentliche Freigabe von Port 8088. Die Anwendung nutzt einen synchronen Gunicorn-Worker zur Serialisierung von Änderungen. Nur eine Instanz betreiben.
@@ -66,7 +76,7 @@ Die Web-App läuft mit administrativen Netzwerkfähigkeiten. Beschränke den Zug
 
 Bei einem Host-IP-Wechsel Konfiguration, Bindeadresse, Zertifikat und Zugriff gemeinsam anpassen. Die Unit im Repository ist eine Vorlage. Nach Änderungen an config.json den Installer erneut ausführen.
 
-Die eigene Tabelle ip natlatch enthält NATLATCH_DNAT in prerouting mit Priorität −99 und NATLATCH_SNAT in postrouting mit 101. Ein nft-Batch ersetzt ausschließlich die Regeln dieser Chains. Änderungen betreffen neue Verbindungen. Conntrack kann laufende Verbindungen erhalten. Ein Dienststopp lässt die Regeln bestehen. Im Dashboard ist der gespeicherte Zustand sichtbar. Bei externen Änderungen am Regelwerk den Istzustand prüfen.
+Die eigene Tabelle ip natlatch enthält NATLATCH_DNAT in prerouting mit Priorität −99 und NATLATCH_SNAT in postrouting mit 101. Ein nft-Batch ersetzt ausschließlich die Regeln dieser Chains. Beim Pausieren, Löschen oder Einschränken einer aktiven Regel entfernt NatLatch die nicht mehr erlaubten DNAT-Zuordnungen aus Conntrack. Ein Dienststopp lässt die Regeln bestehen. Im Dashboard ist der gespeicherte Zustand sichtbar. Bei externen Änderungen am Regelwerk den Istzustand prüfen.
 
 ```bash
 systemctl status natlatch --no-pager
