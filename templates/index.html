@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NatLatch · Netzwerkverwaltung</title>
+<link rel="icon" href="static/logo.svg"><link rel="stylesheet" href="static/ui.css">
+<script defer src="static/ui.js"></script></head>
+<body class="font-sans" {% if demo %}data-demo{% endif %}>
+{% macro icon(key) %}<svg class="icon" aria-hidden="true"><use href="#{{key}}"/></svg>{% endmacro %}
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="route" viewBox="0 0 24 24"><path d="M3 7h17l-4-4m5 14H4l4 4M20 7l-4 4M4 17l4-4"/></symbol>
+<symbol id="net" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="m4 16 12-12q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="exit" viewBox="0 0 24 24"><path d="M10 3H4v18h6M10 12h11l-5-5m5 5-5 5"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19l-5-5m5 5-5 5"/></symbol>
+</svg>
+{% macro hidden(i=0) %}{% if not demo %}<input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="version" value="{{version}}">{% endif %}<input type="hidden" name="id" value="{{i}}">{% endmacro %}
+{% macro brand() %}<span class="brand"><img src="static/logo.svg" alt="" width="34">NatLatch</span>{% endmacro %}
+{% macro close() %}<button type="button" class="quiet close" aria-label="Schließen">×</button>{% endmacro %}
+{% macro messages() %}{% for msg in get_flashed_messages() %}<p role="alert">{{msg}}</p>{% endfor %}{% endmacro %}
+{% if not session.admin and not demo %}
+<main class="auth"><section>{{brand()}}<h1>Proxmox-Anmeldung</h1>{{messages()}}
+<form method="post"><input type="hidden" name="csrf" value="{{csrf}}">
+<label>Benutzername<input name="username" value="root" autocomplete="username" required></label>
+<label>Passwort<input type="password" name="password" autocomplete="current-password" required autofocus></label>
+<label>Bereich<select name="realm"><option value="pam">Linux PAM (pam)</option></select></label>
+<label>TOTP-Code, falls aktiviert<input name="otp" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="6 Ziffern"></label>
+<button class="primary w-full">Anmelden {{icon('arrow')}}</button></form></section></main>
+{% else %}
+<header><div class="wrap flex items-center">{{brand()}}
+<nav><a href="#rules">{{icon('route')}}Weiterleitungen</a><a href="#networks">{{icon('net')}}NAT-Netze</a></nav>
+{% if demo %}<a class="account" href="./">Zur Projektseite ↗</a>{% else %}
+<form method="post" class="account">{{hidden()}}<span>root@pam</span><button class="quiet" name="action" value="logout" title="Abmelden" aria-label="Abmelden">{{icon('exit')}}</button></form>{% endif %}
+</div></header>
+<main class="wrap">{{messages()}}
+{% if demo %}<p role="alert">Interaktive Vorschau mit Beispieldaten · Änderungen sind gesperrt.</p>{% endif %}
+<div class="heading"><div><small>{{uplink}} &nbsp; / &nbsp; {{wan}}</small><h1 id="page-title">Portweiterleitungen</h1></div>
+<button class="primary new-rule">{{icon('plus')}}Neue Regel</button><button class="primary new-net" hidden>{{icon('plus')}}Neues Netz</button></div>
+<div class="workspace" id="rules">
+<aside><h3>Netzwerke</h3>
+<button class="scope" data-net="">{{icon('net')}}Alle Netze<b>{{rules|length}}</b></button>
+{% for name,v in bridges.items() %}
+<button class="scope" data-net="{{name}}" style="--h:{{v.color}}"><i></i><span>{{v.label}}<small>{{v.cidr}}</small></span><b>{{v.count}}</b></button>
+{% endfor %}
+{% if rules|rejectattr('bridge')|list %}<button class="scope" data-net="?">Ohne Zuordnung</button>{% endif %}
+<button class="quiet new-net">{{icon('plus')}}Netz hinzufügen</button></aside>
+<section class="panel">
+<div class="tools"><label class="search">{{icon('find')}}<input id="query" type="search" aria-label="Regeln durchsuchen" placeholder="Dienst, IP oder Port suchen …"></label>
+<select id="protocol" aria-label="Protokoll"><option value="">Alle Protokolle</option><option>TCP</option><option>UDP</option><option>TCP+UDP</option></select>
+<select id="status" aria-label="Status"><option value="">Alle Status</option><option>Aktiv</option><option>Pausiert</option><option>Extern</option></select></div>
+<div class="scroll"><table><thead><tr>{% for t in ['Dienst','Extern','Ziel','Netz','Quelle','Status',''] %}<th>{{t}}</th>{% endfor %}</tr></thead>
+<tbody>{% for a in rules %}{% set n=bridges.get(a.bridge) %}{% set state='Extern' if a.origin else ('Aktiv' if a.active else 'Pausiert') %}
+<tr data-bridge="{{a.bridge or '?'}}" data-state="{{state}}" data-proto="{{a.proto}}" data-keywords="{{a.bridge}} {{n.cidr if n}}" style="--h:{{n.color if n else 0}}">
+<td><strong>{{a.name or a.origin}}</strong></td>
+<td><span class="tag {{'udp' if a.proto=='UDP'}}">{{a.proto or '–'}}</span> <code>{{a.ext}}</code>{% if a.any_destination %}<small>Alle Ziel-IPs</small>{% endif %}</td>
+<td>{{icon('arrow')}} <code>{{a.ip}}<span>:{{a.port}}</span></code></td>
+<td><button class="chip" data-net="{{a.bridge or '?'}}" title="{{a.bridge}} {{n.cidr if n}}"><i></i>{{n.label if n else 'Sonstige'}}</button>{% if n and n.label != a.bridge %}<small>{{a.bridge}}</small>{% endif %}</td>
+<td>{{(a.src or 'Details') if a.origin else ('Heimnetz' if a.lan else 'Alle')}}</td>
+{% if a.origin %}<td>Extern</td><td><button class="inspect" data-raw="{{a.raw}}">Details</button></td>{% else %}
+<td><form method="post">{{hidden(loop.index0)}}<button class="switch" name="action" value="toggle" aria-pressed="{{'true' if a.active else 'false'}}" title="{{'Pausieren' if a.active else 'Aktivieren'}}">{{state}}</button></form></td>
+<td><div class="flex"><button class="quiet edit" aria-label="{{a.name}} bearbeiten" data-id="{{loop.index0}}" data-rule='{{a|tojson}}'>{{icon('pen')}}</button><button class="quiet remove" data-id="{{loop.index0}}" data-name="{{a.name}}" aria-label="{{a.name}} löschen">{{icon('trash')}}</button></div></td>{% endif %}</tr>
+{% endfor %}</tbody></table></div>
+<p id="empty" hidden>Keine Regeln für diese Auswahl.</p>
+<footer><span id="result" aria-live="polite"></span><button id="reset" class="quiet">Filter zurücksetzen</button></footer>
+</section></div>
+<div id="networks" hidden>
+{% for name,v in bridges.items() %}
+<section class="network" style="--h:{{v.color}}">
+<div><h2><i></i>{{v.label}} <button class="quiet rename" data-name="{{name}}" data-label="{{v.label}}" aria-label="Netz benennen">{{icon('pen')}}</button></h2>
+<small>{{name}} · {{'Extern verwaltet' if v.nat is none else ('SNAT aktiv' if v.nat else 'SNAT pausiert')}}</small></div>
+<div><small>Subnetz</small><code>{{v.cidr}}</code></div><div><small>Gateway</small><code>{{v.gateway}}</code></div>
+<div><small>Gastadressen</small><code>{{v.first}} – {{v.last}}</code></div>
+<div class="flex items-center gap-3"><button class="chip" data-net="{{name}}">{{v.count}} Regeln {{icon('arrow')}}</button>
+{% if v.nat is not none %}<form method="post">{{hidden()}}<input type="hidden" name="bridge" value="{{name}}"><button name="action" value="net-toggle">{{'SNAT pausieren' if v.nat else 'SNAT aktivieren'}}</button></form>
+<button class="quiet remove" data-name="{{name}}" data-network="1" aria-label="Netz löschen">{{icon('trash')}}</button>{% endif %}</div></section>
+{% else %}<p>Erstelle zuerst ein NAT-Netz.</p>{% endfor %}
+<p>Lokale Linux-Bridges · Statische Gastadressen · Kein DHCP · Netztrennung über die Host-Firewall</p></div>
+</main>
+<dialog id="editor">{{close()}}<form method="post">{{hidden(total)}}<h2>Neue Regel</h2>
+<label>Dienst<input name="name" required maxlength="60" placeholder="z. B. WireGuard"></label>
+<label>Zielnetz<select name="network" required>{% for name,v in bridges.items() %}<option value="{{name}}" data-first="{{v.first}}" data-last="{{v.last}}" data-gw="{{v.gateway}}" data-cidr="{{v.cidr}}">{{v.label}} · {{name}} · {{v.cidr}}</option>{% endfor %}</select></label>
+<label>Ziel-IP<input name="ip" required list="targets" autocomplete="off"></label>
+<datalist id="targets"></datalist><small id="range"></small>
+<div class="fields"><label>Protokoll<select name="proto"><option>TCP</option><option>UDP</option><option>TCP+UDP</option></select></label>
+<label>Externer Port<input type="number" min="1" max="65535" required name="ext"></label>
+<label>Ziel-Port<input type="number" min="1" max="65535" required name="port"></label></div>
+<label><input name="lan" type="checkbox" checked> Nur Heimnetz ({{lan}})</label>
+<label><input name="active" type="checkbox" checked> Aktiv</label>
+<button class="primary" name="action" value="save">Speichern</button></form></dialog>
+<dialog id="create">{{close()}}<form method="post">{{hidden()}}<h2>Neues NAT-Netz</h2>
+<label>Bridge (vmbr2 bis vmbr999)<input name="bridge" required placeholder="vmbr2"></label>
+<label>Privates IPv4-Netz (/16 bis /29)<input name="cidr" required placeholder="10.1.0.0/24"></label>
+<p>Die erste Hostadresse wird das Gateway. SNAT wird über {{uplink}} aktiviert. Die Bridge ist lokal und kein Proxmox-SDN-Objekt.</p>
+<button name="action" value="net-create" class="primary">Netz erstellen</button></form></dialog>
+<dialog id="rename">{{close()}}<form method="post">{{hidden()}}<h2>Netz benennen</h2><input name="bridge" type="hidden">
+<label>Anzeigename<input name="label" maxlength="32" placeholder="z. B. Server"></label><p>Die Bridge behält ihren technischen Namen.</p><button class="primary" name="action" value="rename">Speichern</button></form></dialog>
+<dialog id="remove">{{close()}}<form method="post">{{hidden()}}<input name="bridge" type="hidden"><input name="confirm" type="hidden" value="1"><h2>Löschen bestätigen</h2><p></p><button class="danger" name="action">Endgültig löschen</button></form></dialog>
+<dialog id="info">{{close()}}<h2>Externe Regel</h2><pre></pre></dialog>
+{% endif %}</body></html>

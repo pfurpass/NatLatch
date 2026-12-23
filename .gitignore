@@ -13,3 +13,4 @@ config.json
 rules.json
 networks.json
 backups/
+labels.json

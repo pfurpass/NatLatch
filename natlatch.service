@@ -1,0 +1,29 @@
+[Unit]
+Description=NatLatch DNAT
+After=network-online.target pve-firewall.service proxmox-firewall.service
+Wants=network-online.target
+Before=pve-guests.service
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=/opt/natlatch
+StateDirectory=natlatch
+StateDirectoryMode=0700
+UMask=0077
+ExecStartPre=/opt/natlatch/.venv/bin/python app.py
+ExecStart=/opt/natlatch/.venv/bin/gunicorn --no-control-socket --workers 1 --threads 1 --bind @WAN@:8088 --certfile server.crt --keyfile server.key app:app
+Restart=on-failure
+RestartSec=10
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+RestrictAddressFamilies=AF_INET AF_UNIX AF_NETLINK
+IPAddressDeny=any
+IPAddressAllow=@LAN@ 127.0.0.1/32
+
+[Install]
+WantedBy=multi-user.target
