@@ -70,6 +70,7 @@ with tempfile.TemporaryDirectory() as d:
     assert not networks.read()
     network("create")
     assert "vmbr997" in networks.links()
+    assert networks.owned("vmbr997")["linkinfo"]["info_data"]["forward_delay"] == 0
     registered = bridge_config.CONFIG.read_text()
     assert "iface vmbr997 inet static" in registered and "address 10.1.2.1/24" in registered
     assert not networks.register("add","vmbr997",networks.read()["vmbr997"])

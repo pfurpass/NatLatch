@@ -77,6 +77,8 @@ def ensure(name, cfg):
     try:
         if not exists:
             ip('link','set',name,'alias','NatLatch:'+name)
+        if not exists or exists['linkinfo'].get('info_data',{}).get('forward_delay') != 0:
+            ip('link','set','dev',name,'type','bridge','forward_delay','0')
         ip('addr','replace',address,'dev',name)
         ip('link','set',name,'up')
     except Exception:
