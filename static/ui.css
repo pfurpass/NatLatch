@@ -122,3 +122,31 @@ dialog{padding:24px 16px}
 #access{line-height:1.55;border-left:2px solid var(--accent);padding-left:12px}
 #editor{width:min(94vw,500px)}
 #editor form{gap:12px}
+
+.policies{margin:0 0 22px}
+.intro,.policy,.client{padding:20px 26px}
+.intro p,.client p{margin-top:5px}
+.policy,.client{border-top:1px solid var(--line)}
+.policy{display:grid;align-items:center;gap:14px;grid-template-columns:1fr 40px 1fr 126px}
+.policy .icon{color:var(--muted)}
+.policy small{font-family:monospace}
+.policy .switch{justify-content:flex-start;padding:10px;font-size:13px}
+.policy i{margin-right:5px}
+.client{background:#12151a}
+.client h3{margin:0 0 8px}
+.snippet{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:8px}
+.snippet code{color:var(--accent);overflow-wrap:anywhere}
+@media(max-width:900px){
+ header .wrap{flex-wrap:wrap;padding-top:12px}
+ nav{order:3;gap:12px;max-width:100%;overflow:auto;justify-content:flex-start}
+ nav a{white-space:nowrap;height:48px}
+}
+@media(max-width:620px){
+ nav a{font-size:12px;padding:0 2px}
+ nav svg.icon{display:none}
+ .intro,.policy,.client{padding:16px}
+ .policy{grid-template-columns:1fr 20px 1fr;gap:8px}
+ .policy .switch{grid-column:1/-1;padding:2px}
+ .policy small{font-size:11px;overflow-wrap:anywhere}
+ .snippet{flex-wrap:wrap}
+}

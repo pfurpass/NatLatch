@@ -29,7 +29,7 @@
 <button class="primary w-full">Anmelden {{icon('arrow')}}</button></form></section></main>
 {% else %}
 <header><div class="wrap flex items-center">{{brand()}}
-<nav><a href="#rules">{{icon('route')}}Weiterleitungen</a><a href="#networks">{{icon('net')}}NAT-Netze</a></nav>
+<nav><a href="#rules">{{icon('route')}}Weiterleitungen</a><a href="#networks">{{icon('net')}}NAT-Netze</a><a href="#shares">{{icon('route')}}Freigaben</a></nav>
 {% if demo %}<a class="account" href="./">Zur Projektseite ↗</a>{% else %}
 <form method="post" class="account">{{hidden()}}<span>root@pam</span><button class="quiet" name="action" value="logout" title="Abmelden" aria-label="Abmelden">{{icon('exit')}}</button></form>{% endif %}
 </div></header>
@@ -77,6 +77,33 @@
 <button class="quiet remove" data-name="{{name}}" data-network="1" aria-label="Netz löschen">{{icon('trash')}}</button>{% endif %}</div></section>
 {% else %}<p>Erstelle zuerst ein NAT-Netz.</p>{% endfor %}
 <p>Lokale Linux-Bridges · Statische Gastadressen · Kein DHCP · Netztrennung über die Host-Firewall</p></div>
+<div id="shares" hidden>
+{% macro policy(src, dst, label, detail, enabled) %}
+<form method="post" class="policy" {% if src=='@vpn' and dst==vpn.home and enabled %}data-local-block{% endif %} style="--h:{{bridges[dst].color}}">
+{{hidden()}}<input type="hidden" name="source" value="{{src}}"><input type="hidden" name="destination" value="{{dst}}">
+<div><strong>{{label}}</strong><small>{{detail}}</small></div>
+{{icon('arrow')}}<div><strong><i></i> {{bridges[dst].label}}</strong><small>{{bridges[dst].cidr}}</small></div>
+<button name="action" value="access" class="switch" aria-pressed="{{'true' if enabled else 'false'}}" aria-label="{{label}} nach {{bridges[dst].label}} {{'sperren' if enabled else 'freigeben'}}">{{'Erlaubt' if enabled else 'Gesperrt'}}</button>
+</form>
+{% endmacro %}
+<section class="policies">
+<div class="intro"><h2>WireGuard</h2>
+{% if vpn %}<p>{{vpn.description}}</p></div>
+{% for dst in bridges %}{{policy('@vpn',dst,'wg-easy',vpn.detail,dst in vpn.allowed)}}{% endfor %}
+<div class="client"><h3>Routen im bestehenden Tunnel</h3>
+{% if vpn.allowed %}<div class="snippet"><code id="routes">AllowedIPs = {% for name in vpn.allowed %}{{bridges[name].cidr}}{{', ' if not loop.last}}{% endfor %}</code>
+<button type="button" id="copy-routes">Kopieren</button></div>
+<p>Im WireGuard-Client unter [Peer] die fehlenden Netze ergänzen. Andere benötigte Routen behalten, speichern und den Tunnel neu verbinden. Die Schalter ändern den PC nicht.</p>
+{% else %}<p>Kein Zielnetz freigegeben.</p>{% endif %}</div>
+{% else %}<p>Kein VPN-Gateway eingerichtet. Hinweise zur Einrichtung findest du in der README.</p></div>{% endif %}
+</section>
+<section class="policies">
+<div class="intro"><h2>Zwischen den Netzen</h2><p>Jede Richtung einzeln steuern. Antwortpakete bleiben erlaubt. Die Regeln gelten für IPv4 einschließlich der Ziel-Gateways. Neue Netze sind standardmäßig erlaubt.</p></div>
+{% for src,snet in bridges.items() %}{% for dst in bridges if dst != src %}{{policy(src,dst,snet.label,snet.cidr,[src,dst] not in blocked)}}{% endfor %}{% endfor %}
+{% if bridges|length < 2 %}<p class="intro">Lege ein zweites Netz an, um den Zugriff zwischen Netzen zu steuern.</p>{% endif %}
+</section>
+<p>„Erlaubt“ bedeutet, dass NatLatch den Zugriff zulässt. Gast- und Proxmox-Firewall gelten weiterhin. Die Schalter ändern keine Portweiterleitungen.</p>
+</div>
 </main>
 <dialog id="editor">{{close()}}<form method="post">{{hidden(total)}}<h2>Neue Regel</h2>
 <label>Dienst<input name="name" required maxlength="60" placeholder="z. B. WireGuard"></label>

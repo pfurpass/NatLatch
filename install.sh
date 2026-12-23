@@ -41,7 +41,7 @@ if [[ -d /var/lib/natlatch ]]; then cp -a /var/lib/natlatch "$backup/state"; fi
 if [[ -f /etc/systemd/system/natlatch.service ]]; then cp -a /etc/systemd/system/natlatch.service "$backup/"; fi
 install -d -m 700 "$target" /var/lib/natlatch
 if [[ $(pwd -P) != "$target" ]]; then
-    cp -R app.py bridge_config.py natlatch-bridge.socket natlatch-bridge@.service flows.py networks.py settings.py inventory.py pveauth.py migrate.py requirements.txt \
+    cp -R app.py access.py bridge_config.py natlatch-bridge.socket natlatch-bridge@.service flows.py networks.py settings.py inventory.py pveauth.py migrate.py requirements.txt \
         templates static install.sh bootstrap.sh natlatch.service README.md THIRD_PARTY_NOTICES.md test.py "$target/"
 fi
 cd "$target"

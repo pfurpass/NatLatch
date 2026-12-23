@@ -62,6 +62,27 @@ Die Übersicht aktualisiert den Zähler alle zehn Sekunden. Er zählt etablierte
 
 Die Zuordnung erfolgt nach Protokoll, externem Port, ursprünglicher Zieladresse (falls eingeschränkt), Quelle, Gast-IP und Zielport in der Standard-Conntrack-Zone. Identische fremde Zuordnungen lassen sich nicht anhand der eingehenden Bridge unterscheiden. Keine überlappenden Regeln anlegen. Bei Problemen mit dem Entfernen bleibt die neue Regel gespeichert und die Oberfläche zeigt eine Warnung an.
 
+## Netzwerkfreigaben und WireGuard
+
+Unter **Freigaben** lassen sich IPv4-Verbindungen zwischen den bekannten Bridges pro Richtung sperren. Im Ausgangszustand und für neue Netze setzt NatLatch keine Sperren. Proxmox- und Gast-Firewalls gelten auch bei „Erlaubt“. Eine Sperre gilt für Zieladressen des gewählten Subnetzes einschließlich des Gateways. Der Rückweg einer in Gegenrichtung initiierten gerouteten Verbindung bleibt frei. Die Funktion ist keine vollständige Isolation gegen IPv6, andere Routen, Proxys oder Verkehr zwischen Gästen im selben Netz.
+
+Für ein optionales wg-easy-Gateway mit Quell-NAT im LXC ergänze die lokale **config.json** auf der obersten Ebene um einen Eintrag wie diesen. Verwende die tatsächlichen Werte von net0 aus der Containerkonfiguration. NatLatch nach der Änderung neu starten.
+
+```json
+"vpn_gateway": {
+  "ct": 200,
+  "bridge": "vmbr1",
+  "ip": "10.20.0.8",
+  "mac": "02:00:00:00:00:08"
+}
+```
+
+Der VPN-Schalter betrifft den **ganzen LXC** mit dieser IP und MAC einschließlich aller VPN-Geräte. Er hat Vorrang vor den Freigaben der Quellbridge. Vorausgesetzt sind eine feste IP, die normale Proxmox-Portbenennung für net0 (fwpr…p0 oder veth…i0) und ein vertrauenswürdiges Gateway. Bei Änderung der IP, MAC oder Schnittstelle die Konfiguration überprüfen. Eine Sperre zum eigenen lokalen Netz des LXC blockiert auch dessen Antworten an andere Gäste auf derselben Bridge. Zugriffe innerhalb des Containers passieren den Hostfilter nicht.
+
+NatLatch zeigt eine Liste der erlaubten Netzpräfixe für den WireGuard-Client an. Fehlende Präfixe im bestehenden Tunnel unter [Peer] bei AllowedIPs ergänzen und neu verbinden. Weitere bestehende Routen erhalten. Eine erneute Freigabe erfordert keine Profiländerung, solange der Client die Route bereits hat. Keine automatische Änderung an wg-easy, Docker oder bestehenden Clientprofilen.
+
+Die Sperren stehen in /var/lib/natlatch/access.json. NatLatch verwendet eigene nftables-Tabellen ip natlatch_access und optional bridge natlatch_access. Der Dienst wendet sie bei Änderungen und zum Start an. Sind keine Sperren aktiv, werden keine Filtertabellen benötigt. Für den isolierten Test mit drei Gästen und simuliertem UDP-DNAT als root `python3 test_access.py` ausführen (Python 3.13, iproute2, unshare, nsenter, nft und ping).
+
 ## Betrieb
 
 Die Web-App läuft mit administrativen Netzwerkfähigkeiten. Beschränke den Zugriff auf ein vertrauenswürdiges Managementnetz. Keine öffentliche Freigabe von Port 8088. Die Anwendung nutzt einen synchronen Gunicorn-Worker zur Serialisierung von Änderungen. Nur eine Instanz betreiben.

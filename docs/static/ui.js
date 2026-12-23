@@ -27,12 +27,26 @@ if ($('#rules')) {
   }
   function page() {
     const nets = location.hash === '#networks';
-    $('#rules').hidden = $('.heading .new-rule').hidden = nets;
+    const shares = location.hash === '#shares';
+    $('#shares').hidden = !shares;
+    $('#rules').hidden = $('.heading .new-rule').hidden = nets || shares;
     $('#networks').hidden = $('.heading .new-net').hidden = !nets;
-    $('#page-title').textContent = nets ? 'NAT-Netze' : 'Portweiterleitungen';
-    all('nav a').forEach(a => a.classList.toggle('current',a.hash === (nets ? '#networks' : '#rules')));
+    $('#page-title').textContent = shares ? 'Netzwerkfreigaben' : nets ? 'NAT-Netze' : 'Portweiterleitungen';
+    all('nav a').forEach(a => a.classList.toggle('current',a.hash === (shares ? '#shares' : nets ? '#networks' : '#rules')));
     window.scrollTo(0,0);
   }
+  all('[data-local-block]').forEach(form => form.onsubmit = () =>
+    confirm('Den Zugriff des gesamten VPN-Gateways auf sein eigenes Netz sperren? Das blockiert auch Antworten an andere Gäste auf derselben Bridge.'));
+  const copy = $('#copy-routes');
+  if (copy) copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('#routes').textContent);
+      copy.textContent = 'Kopiert';
+    } catch {
+      getSelection().selectAllChildren($('#routes'));
+      copy.textContent = 'Markiert';
+    }
+  };
   window.addEventListener('hashchange',page);
   page();
   filter();

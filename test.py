@@ -79,6 +79,22 @@ with tempfile.TemporaryDirectory() as d:
     assert networks.read() and "vmbr997" in networks.links()
     bridge_config.CONFIG.write_text(registered)
     assert "masquerade" in app.nft("list","ruleset")
+    import access
+    app.settings.config = dict(vpn_gateway=dict(ct=200,bridge="vmbr1",ip="10.20.0.8",mac="02:00:00:00:00:08"))
+    def share(src,dst):
+        send(id=0,action="access",source=src,destination=dst)
+    share("vmbr1","untrusted")
+    assert "natlatch_access" not in app.nft("list","ruleset")
+    share("vmbr1","vmbr997")
+    share("@vpn","vmbr997")
+    policies = access.read(Path(d)/"access.json",networks.interfaces(networks.read()))
+    assert policies == [["vmbr1","vmbr997"],["@vpn","vmbr997"]]
+    network("delete")
+    assert "vmbr997" in networks.read()
+    share("vmbr1","vmbr997")
+    share("@vpn","vmbr997")
+    assert "natlatch_access" not in app.nft("list","ruleset")
+    assert "masquerade" in app.nft("list","ruleset")
     networks.ensure("vmbr997",networks.read()["vmbr997"])
     send(**{**rule,"ip":"10.1.2.4"})
     network("delete")

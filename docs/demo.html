@@ -21,7 +21,7 @@
 
 
 <header><div class="wrap flex items-center"><span class="brand"><img src="static/logo.svg" alt="" width="34">NatLatch</span>
-<nav><a href="#rules"><svg class="icon" aria-hidden="true"><use href="#route"/></svg>Weiterleitungen</a><a href="#networks"><svg class="icon" aria-hidden="true"><use href="#net"/></svg>NAT-Netze</a></nav>
+<nav><a href="#rules"><svg class="icon" aria-hidden="true"><use href="#route"/></svg>Weiterleitungen</a><a href="#networks"><svg class="icon" aria-hidden="true"><use href="#net"/></svg>NAT-Netze</a><a href="#shares"><svg class="icon" aria-hidden="true"><use href="#route"/></svg>Freigaben</a></nav>
 <a class="account" href="./">Zur Projektseite ↗</a>
 </div></header>
 <main class="wrap">
@@ -133,6 +133,89 @@
 <button class="quiet remove" data-name="vmbr3" data-network="1" aria-label="Netz löschen"><svg class="icon" aria-hidden="true"><use href="#trash"/></svg></button></div></section>
 
 <p>Lokale Linux-Bridges · Statische Gastadressen · Kein DHCP · Netztrennung über die Host-Firewall</p></div>
+<div id="shares" hidden>
+
+<section class="policies">
+<div class="intro"><h2>WireGuard</h2>
+<p>Beispiel für einen gemeinsamen VPN-Zugang über einen LXC.</p></div>
+
+<form method="post" class="policy" data-local-block style="--h:165">
+<input type="hidden" name="id" value="0"><input type="hidden" name="source" value="@vpn"><input type="hidden" name="destination" value="vmbr1">
+<div><strong>wg-easy</strong><small>LXC 200 · 10.20.0.8</small></div>
+<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg><div><strong><i></i> Server</strong><small>10.20.0.0/24</small></div>
+<button name="action" value="access" class="switch" aria-pressed="true" aria-label="wg-easy nach Server sperren">Erlaubt</button>
+</form>
+
+<form method="post" class="policy"  style="--h:302">
+<input type="hidden" name="id" value="0"><input type="hidden" name="source" value="@vpn"><input type="hidden" name="destination" value="vmbr2">
+<div><strong>wg-easy</strong><small>LXC 200 · 10.20.0.8</small></div>
+<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg><div><strong><i></i> Medien</strong><small>10.30.0.0/24</small></div>
+<button name="action" value="access" class="switch" aria-pressed="true" aria-label="wg-easy nach Medien sperren">Erlaubt</button>
+</form>
+
+<form method="post" class="policy"  style="--h:79">
+<input type="hidden" name="id" value="0"><input type="hidden" name="source" value="@vpn"><input type="hidden" name="destination" value="vmbr3">
+<div><strong>wg-easy</strong><small>LXC 200 · 10.20.0.8</small></div>
+<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg><div><strong><i></i> Labor</strong><small>10.40.0.0/24</small></div>
+<button name="action" value="access" class="switch" aria-pressed="false" aria-label="wg-easy nach Labor freigeben">Gesperrt</button>
+</form>
+
+<div class="client"><h3>Routen im bestehenden Tunnel</h3>
+<div class="snippet"><code id="routes">AllowedIPs = 10.20.0.0/24, 10.30.0.0/24</code>
+<button type="button" id="copy-routes">Kopieren</button></div>
+<p>Im WireGuard-Client unter [Peer] die fehlenden Netze ergänzen. Andere benötigte Routen behalten, speichern und den Tunnel neu verbinden. Die Schalter ändern den PC nicht.</p>
+</div>
+
+</section>
+<section class="policies">
+<div class="intro"><h2>Zwischen den Netzen</h2><p>Jede Richtung einzeln steuern. Antwortpakete bleiben erlaubt. Die Regeln gelten für IPv4 einschließlich der Ziel-Gateways. Neue Netze sind standardmäßig erlaubt.</p></div>
+
+<form method="post" class="policy"  style="--h:302">
+<input type="hidden" name="id" value="0"><input type="hidden" name="source" value="vmbr1"><input type="hidden" name="destination" value="vmbr2">
+<div><strong>Server</strong><small>10.20.0.0/24</small></div>
+<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg><div><strong><i></i> Medien</strong><small>10.30.0.0/24</small></div>
+<button name="action" value="access" class="switch" aria-pressed="true" aria-label="Server nach Medien sperren">Erlaubt</button>
+</form>
+
+<form method="post" class="policy"  style="--h:79">
+<input type="hidden" name="id" value="0"><input type="hidden" name="source" value="vmbr1"><input type="hidden" name="destination" value="vmbr3">
+<div><strong>Server</strong><small>10.20.0.0/24</small></div>
+<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg><div><strong><i></i> Labor</strong><small>10.40.0.0/24</small></div>
+<button name="action" value="access" class="switch" aria-pressed="false" aria-label="Server nach Labor freigeben">Gesperrt</button>
+</form>
+
+<form method="post" class="policy"  style="--h:165">
+<input type="hidden" name="id" value="0"><input type="hidden" name="source" value="vmbr2"><input type="hidden" name="destination" value="vmbr1">
+<div><strong>Medien</strong><small>10.30.0.0/24</small></div>
+<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg><div><strong><i></i> Server</strong><small>10.20.0.0/24</small></div>
+<button name="action" value="access" class="switch" aria-pressed="true" aria-label="Medien nach Server sperren">Erlaubt</button>
+</form>
+
+<form method="post" class="policy"  style="--h:79">
+<input type="hidden" name="id" value="0"><input type="hidden" name="source" value="vmbr2"><input type="hidden" name="destination" value="vmbr3">
+<div><strong>Medien</strong><small>10.30.0.0/24</small></div>
+<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg><div><strong><i></i> Labor</strong><small>10.40.0.0/24</small></div>
+<button name="action" value="access" class="switch" aria-pressed="true" aria-label="Medien nach Labor sperren">Erlaubt</button>
+</form>
+
+<form method="post" class="policy"  style="--h:165">
+<input type="hidden" name="id" value="0"><input type="hidden" name="source" value="vmbr3"><input type="hidden" name="destination" value="vmbr1">
+<div><strong>Labor</strong><small>10.40.0.0/24</small></div>
+<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg><div><strong><i></i> Server</strong><small>10.20.0.0/24</small></div>
+<button name="action" value="access" class="switch" aria-pressed="false" aria-label="Labor nach Server freigeben">Gesperrt</button>
+</form>
+
+<form method="post" class="policy"  style="--h:302">
+<input type="hidden" name="id" value="0"><input type="hidden" name="source" value="vmbr3"><input type="hidden" name="destination" value="vmbr2">
+<div><strong>Labor</strong><small>10.40.0.0/24</small></div>
+<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg><div><strong><i></i> Medien</strong><small>10.30.0.0/24</small></div>
+<button name="action" value="access" class="switch" aria-pressed="true" aria-label="Labor nach Medien sperren">Erlaubt</button>
+</form>
+
+
+</section>
+<p>„Erlaubt“ bedeutet, dass NatLatch den Zugriff zulässt. Gast- und Proxmox-Firewall gelten weiterhin. Die Schalter ändern keine Portweiterleitungen.</p>
+</div>
 </main>
 <dialog id="editor"><button type="button" class="quiet close" aria-label="Schließen">×</button><form method="post"><input type="hidden" name="id" value="5"><h2>Neue Regel</h2>
 <label>Dienst<input name="name" required maxlength="60" placeholder="z. B. WireGuard"></label>

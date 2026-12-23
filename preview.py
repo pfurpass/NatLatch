@@ -21,6 +21,9 @@ if __name__ == '__main__':
     for row,count in zip(rows,[3,2,4,0,2]):
         row["example"] = count
     with app.app.test_request_context('/'):
-        page = app.render_template('index.html',demo=True,**app.dashboard(rows,[],nets,labels))
+        page = app.render_template('index.html',demo=True,
+            vpn=dict(home='vmbr1',detail='LXC 200 · 10.20.0.8',allowed=['vmbr1','vmbr2'],
+                     description='Beispiel für einen gemeinsamen VPN-Zugang über einen LXC.'),
+            blocked=[['vmbr1','vmbr3'],['vmbr3','vmbr1']],**app.dashboard(rows,[],nets,labels))
     Path('docs/demo.html').write_text(page)
     shutil.copytree('static','docs/static',dirs_exist_ok=True)

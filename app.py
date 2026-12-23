@@ -3,6 +3,7 @@ import pveauth
 import flows
 import networks
 import inventory
+import access
 import os
 import ipaddress
 import json
@@ -182,7 +183,9 @@ def index():
     interfaces = networks.interfaces(nets)
     labels_file = db.with_name("labels.json")
     labels = json.loads(labels_file.read_text()) if labels_file.exists() else {}
-    rev = json.dumps([old,nets,labels])
+    policy_file = db.with_name("access.json")
+    blocked = access.read(policy_file,interfaces)
+    rev = json.dumps([old,nets,labels,blocked])
     version = hashlib.sha256(rev.encode()).hexdigest()
     if request.method == "POST":
         f = request.form
@@ -194,6 +197,9 @@ def index():
             abort(400)
         try:
             action = f["action"]
+            if action == "access":
+                access.toggle(policy_file,blocked,interfaces,f["source"],f["destination"],nft)
+                return redirect("/#shares")
             if action == "rename":
                 name = f["bridge"]
                 label = f["label"].strip()
@@ -205,6 +211,9 @@ def index():
                 tmp.replace(labels_file)
                 return redirect("/#networks")
             if action.startswith("net-"):
+                if action == "net-delete" and (any(f["bridge"] in pair for pair in blocked)
+                        or (access.gateway(interfaces) or {}).get("bridge") == f["bridge"]):
+                    raise ValueError("Netz wird in den Freigaben verwendet. Erst Sperren bzw. Gateway-Zuordnung entfernen.")
                 if action == "net-delete" and (external is None or any(
                     bridge_for(other.get("ip"),interfaces) == f["bridge"] for other in external)):
                     raise ValueError("Externe Weiterleitungen prüfen")
@@ -259,6 +268,7 @@ def index():
             flash("Fehler beim Anwenden. Dienstprotokoll prüfen.")
         return redirect("/")
     return render_template("index.html", csrf=token, version=version,
+                           blocked=blocked,vpn=access.view(blocked,interfaces),
                            **dashboard(rows, external or [], nets, labels))
 
 
@@ -301,6 +311,8 @@ if __name__ == "__main__":
             networks.register("add",name,cfg)
         except (OSError,ValueError):
             app.logger.exception("Proxmox-Registrierung für %s fehlgeschlagen",name)
+    interfaces = networks.interfaces(networks.read())
+    access.install(access.read(db.with_name("access.json"),interfaces),interfaces,nft)
     saved = read()
     for rule in saved:
         if rule["active"]:
